@@ -1,0 +1,105 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Animal {
+  id                     Int        @id @default(autoincrement())
+  name                   String
+  species                Species
+  age                    String
+  gender                 Gender
+  color                  String
+  distinguishingFeatures String     @db.Text
+  chipNumber             String?
+  sterilized             Boolean    @default(false)
+  healthHistory          String     @db.Text
+  locationFound          String
+  origin                 Origin
+  status                 Status
+  notes                  String?    @db.Text
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
+
+  photos    Photo[]
+  documents Document[]
+  adoption  Adoption?
+}
+
+model Photo {
+  id        Int      @id @default(autoincrement())
+  animalId  Int
+  animal    Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  url       String
+  key       String   @unique // Object key for S3
+  createdAt DateTime @default(now())
+
+  @@index([animalId])
+}
+
+model Document {
+  id        Int      @id @default(autoincrement())
+  animalId  Int
+  animal    Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  url       String
+  key       String   @unique // Object key for S3
+  fileName  String
+  createdAt DateTime @default(now())
+
+  @@index([animalId])
+}
+
+model Adoption {
+  id               Int       @id @default(autoincrement())
+  animalId         Int       @unique
+  animal           Animal    @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  adopterName      String
+  adopterAddress   String
+  adopterPhone     String
+  adopterEmail     String
+  adoptionNotes    String?   @db.Text
+  agreementUrl     String?
+  agreementKey     String?   @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+enum Species {
+  DOG
+  CAT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum Origin {
+  FOUND
+  INTERVENTION
+  VET
+  RETURN
+}
+
+enum Status {
+  ADOPTION
+  FOSTER_HOME
+  FOUNDATION
+  VETERINARY_CLINIC
+}
