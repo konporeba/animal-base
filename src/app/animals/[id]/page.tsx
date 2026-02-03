@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { FilePlus2, Trash2, Bookmark } from 'lucide-react';
+import { FilePlus2, Trash2, Bookmark, FileDown } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
 
 // Expanded types to include relations
@@ -526,7 +526,8 @@ export default function AnimalDetailsPage() {
             className='btn-outline text-sm inline-flex items-center gap-2'
           >
             <span aria-hidden='true'>&larr;</span>
-            Wróć do listy
+            <span className='sm:hidden'>Wróć</span>
+            <span className='hidden sm:inline'>Wróć do listy</span>
           </Link>
         </header>
 
@@ -621,9 +622,15 @@ export default function AnimalDetailsPage() {
 
         {/* Adoption Section */}
         <form onSubmit={handleAdoptionSubmit} className='panel p-8 mb-6'>
-          <div className='flex items-center justify-between mb-4'>
-            <h2 className='text-lg font-semibold'>Dane adopcyjne</h2>
-            <span className='text-sm muted'>
+          <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4'>
+            <div>
+              <h2 className='text-lg font-semibold'>Dane adopcyjne</h2>
+              <span className='text-sm muted sm:hidden'>
+                Status zwierzęcia:{' '}
+                {statusOptions.find((s) => s.value === animal.status)?.label}
+              </span>
+            </div>
+            <span className='text-sm muted hidden sm:inline'>
               Status zwierzęcia:{' '}
               {statusOptions.find((s) => s.value === animal.status)?.label}
             </span>
@@ -901,13 +908,13 @@ export default function AnimalDetailsPage() {
               className='btn-danger text-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed'
             >
               <Trash2 aria-hidden='true' className='h-4 w-4' />
-              Usuń zwierzę z bazy danych
+              <span className='hidden sm:inline'>Usuń zwierzę z bazy danych</span>
             </button>
             <div className='flex items-center gap-3'>
               <button
                 type='button'
                 onClick={() => router.push('/dashboard')}
-                className='btn-outline text-sm'
+                className='btn-outline text-sm hidden sm:inline-flex'
               >
                 Anuluj
               </button>
@@ -916,7 +923,9 @@ export default function AnimalDetailsPage() {
                 onClick={handleExportPdf}
                 className='btn-outline text-sm inline-flex items-center gap-2'
               >
-                Eksportuj do PDF
+                <FileDown aria-hidden='true' className='h-4 w-4' />
+                <span className='sm:hidden'>PDF</span>
+                <span className='hidden sm:inline'>PDF</span>
               </button>
               <button
                 type='submit'
@@ -924,7 +933,14 @@ export default function AnimalDetailsPage() {
                 className='btn-primary text-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed'
               >
                 <Bookmark aria-hidden='true' className='h-4 w-4' />
-                {isSaving ? 'Zapisywanie...' : 'Zapisz zmiany'}
+                {isSaving ? (
+                  'Zapisywanie...'
+                ) : (
+                  <>
+                    <span className='sm:hidden'>Zapisz</span>
+                    <span className='hidden sm:inline'>Zapisz zmiany</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

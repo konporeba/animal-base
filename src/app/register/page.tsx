@@ -64,7 +64,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className='page-shell flex items-center justify-center'>
+    <div className='page-shell flex items-center justify-center px-4 sm:px-6 py-8'>
       <div className='w-full max-w-md p-8 space-y-6 auth-card animate-fade-up'>
         <h1 className='text-2xl font-semibold text-center'>
           Rejestracja AnimalBase

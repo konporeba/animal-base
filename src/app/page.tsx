@@ -87,7 +87,7 @@ export default function HomePage() {
   return (
     <div className='landing-shell'>
       <header className='landing-nav'>
-        <div className='max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4'>
+        <div className='max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
           <Link href='/' className='brand-mark'>
             <span className='brand-logo' aria-hidden='true'>
               <Image
@@ -104,16 +104,20 @@ export default function HomePage() {
               <span className='brand-word'>Base</span>
             </span>
           </Link>
-          <div className='flex items-center gap-4'>
-            <Link href='/login' className='btn-ghost text-sm'>
-              Logowanie
+          <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4 w-full sm:w-auto'>
+            <Link
+              href='/login'
+              className='btn-primary btn-compact inline-flex items-center text-sm gap-2 w-full sm:w-auto justify-center'
+            >
+              <LogIn className='h-4 w-4' aria-hidden='true' />
+              Zaloguj się
             </Link>
             <Link
               href='/register'
-              className='btn-primary btn-compact inline-flex items-center text-sm gap-2'
+              className='btn-outline btn-compact inline-flex items-center text-sm gap-2 w-full sm:w-auto justify-center'
             >
               <UserPlus className='h-4 w-4' aria-hidden='true' />
-              Rejestracja
+              Załóż konto
             </Link>
           </div>
         </div>
@@ -139,33 +143,22 @@ export default function HomePage() {
               <div className='hero-highlights'>
                 <div className='hero-pill'>
                   <ShieldCheck className='h-4 w-4' aria-hidden='true' />
-                  Bezpieczeństwo danych
+                  Bezpieczeństwo
                 </div>
                 <div className='hero-pill'>
                   <Sparkles className='h-4 w-4' aria-hidden='true' />
-                  Automatyzacja procesów
+                  Automatyzacja
                 </div>
                 <div className='hero-pill'>
                   <PawPrint className='h-4 w-4' aria-hidden='true' />
-                  Jeden system
+                  Centralizacja
+                </div>
+                <div className='hero-pill'>
+                  <ClipboardCheck className='h-4 w-4' aria-hidden='true' />
+                  Kartoteka
                 </div>
               </div>
-              <div className='flex flex-wrap gap-3'>
-                <Link
-                  href='/login'
-                  className='btn-primary btn-compact inline-flex items-center text-sm gap-2'
-                >
-                  <LogIn className='h-4 w-4' aria-hidden='true' />
-                  Zaloguj się
-                </Link>
-                <Link
-                  href='/register'
-                  className='btn-outline btn-compact inline-flex items-center text-sm gap-2'
-                >
-                  <UserPlus className='h-4 w-4' aria-hidden='true' />
-                  Załóż konto
-                </Link>
-              </div>
+
             </div>
 
             <div className='hero-media'>
@@ -196,7 +189,6 @@ export default function HomePage() {
               <div className='floating-tag tag-two'>
                 🐱 Nowy dom znaleziony!
               </div>
-              <div className='floating-orb orb-one'></div>
               <div className='floating-orb orb-two'></div>
             </div>
           </div>
@@ -268,8 +260,8 @@ export default function HomePage() {
       </main>
 
       <footer className='landing-footer'>
-        <div className='max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3'>
-          <div className='footer-brand'>
+        <div className='max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-center sm:text-left'>
+          <div className='footer-brand order-1 sm:order-none'>
             <span className='brand-logo' aria-hidden='true'>
               <Image
                 src='/animal-base-sygnet.png'
@@ -284,8 +276,10 @@ export default function HomePage() {
               <span className='brand-word'>Base</span>
             </span>
           </div>
-          <p className='footer-center'>© 2026 Konrad Poreba</p>
-          <p className='text-sm muted'>
+          <p className='footer-center order-2 sm:order-none'>
+            © 2026 Konrad Poreba
+          </p>
+          <p className='text-sm muted text-center sm:text-right order-3 sm:order-none'>
             Tworzone z myślą o zwierzętach i ich opiekunach.
           </p>
         </div>

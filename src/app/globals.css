@@ -132,7 +132,7 @@
 
   .hero-media {
     position: relative;
-    min-height: 630px;
+    min-height: 520px;
     border-radius: 28px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.6);
@@ -166,6 +166,7 @@
   .hero-overlay {
     position: absolute;
     left: 1.25rem;
+    right: 1.25rem;
     bottom: 1.25rem;
     background: rgba(28, 42, 50, 0.75);
     color: #fff;
@@ -174,6 +175,7 @@
     font-size: 0.9rem;
     display: grid;
     gap: 0.15rem;
+    max-width: calc(100% - 2.5rem);
   }
 
   .chip {
@@ -188,9 +190,9 @@
   }
 
   .hero-highlights {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 0.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hero-pill {
@@ -202,6 +204,21 @@
     padding: 0.35rem 0.75rem;
     border-radius: 10px;
     font-size: 0.85rem;
+    justify-content: center;
+    text-align: center;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-highlights {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.6rem;
+    }
+
+    .hero-pill {
+      justify-content: flex-start;
+      text-align: left;
+    }
   }
 
   .floating-tag {
@@ -247,6 +264,14 @@
     height: 90px;
     background: radial-gradient(circle, rgba(76, 122, 146, 0.3), transparent 70%);
     animation-delay: 2s;
+  }
+
+  @media (max-width: 640px) {
+    .hero-overlay {
+      left: 0.9rem;
+      right: 0.9rem;
+      max-width: calc(100% - 1.8rem);
+    }
   }
 
   .section-shell {

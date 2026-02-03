@@ -198,7 +198,8 @@ export default function NewAnimalPage() {
             className='btn-outline text-sm inline-flex items-center gap-2'
           >
             <span aria-hidden='true'>&larr;</span>
-            Wróć do listy
+            <span className='sm:hidden'>Wróć</span>
+            <span className='hidden sm:inline'>Wróć do listy</span>
           </Link>
         </header>
 

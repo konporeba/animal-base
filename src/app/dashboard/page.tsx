@@ -73,7 +73,7 @@ export default function DashboardPage() {
   return (
     <div className='page-shell'>
       <Header />
-      <main className='max-w-7xl mx-auto py-6 sm:px-6 lg:px-8 animate-fade-up'>
+      <main className='max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 animate-fade-up'>
         <FilterControls
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
@@ -117,24 +117,30 @@ const Header = () => (
       <div className='flex items-center gap-3'>
         <Link
           href='/'
-          className='btn-outline btn-compact inline-flex items-center text-sm gap-2'
+          aria-label='Strona główna'
+          className='btn-outline btn-compact inline-flex items-center text-sm gap-2 justify-center'
         >
           <Home className='h-4 w-4' aria-hidden='true' />
-          Strona główna
+          <span className='sm:hidden'>Strona</span>
+          <span className='hidden sm:inline'>Strona główna</span>
         </Link>
         <Link
           href='/reporting'
-          className='btn-outline btn-compact inline-flex items-center text-sm gap-2'
+          aria-label='Raporty'
+          className='btn-outline btn-compact inline-flex items-center text-sm gap-2 justify-center'
         >
           <FileText className='h-4 w-4' aria-hidden='true' />
-          Raporty
+          <span className='sm:hidden'>Raporty</span>
+          <span className='hidden sm:inline'>Raporty</span>
         </Link>
         <Link
           href='/animals/new'
-          className='btn-primary btn-compact inline-flex items-center text-sm gap-2'
+          aria-label='Dodaj nowe zwierzę'
+          className='btn-primary btn-compact inline-flex items-center text-sm gap-2 justify-center'
         >
           <PlusCircle className='h-4 w-4' aria-hidden='true' />
-          Dodaj nowe zwierzę
+          <span className='sm:hidden'>Dodaj</span>
+          <span className='hidden sm:inline'>Dodaj nowe zwierzę</span>
         </Link>
       </div>
     </div>

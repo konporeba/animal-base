@@ -75,12 +75,13 @@ export default function ReportingPage() {
             className='btn-outline btn-compact text-sm inline-flex items-center gap-2'
           >
             <span aria-hidden='true'>&larr;</span>
-            Wróć do listy
+            <span className='sm:hidden'>Wróć</span>
+            <span className='hidden sm:inline'>Wróć do listy</span>
           </Link>
         </div>
       </header>
 
-      <main className='max-w-7xl mx-auto py-6 sm:px-6 lg:px-8 animate-fade-up'>
+      <main className='max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 animate-fade-up'>
         {isLoading ? (
           <div className='text-center'>Ładowanie statystyk...</div>
         ) : summaryError ? (
