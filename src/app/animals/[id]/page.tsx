@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { FilePlus2, Trash2, Bookmark, FileDown } from 'lucide-react';
+import { FilePlus2, Trash2, Bookmark, FileDown, X } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
 
 // Expanded types to include relations
@@ -81,6 +81,7 @@ export default function AnimalDetailsPage() {
   const [adoptionForm, setAdoptionForm] = useState(emptyAdoptionForm);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isAdoptionSaving, setIsAdoptionSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [adoptionError, setAdoptionError] = useState<string | null>(null);
@@ -88,6 +89,10 @@ export default function AnimalDetailsPage() {
     null,
   );
   const [docUploadStatus, setDocUploadStatus] = useState<string | null>(null);
+  const [deletingPhotoId, setDeletingPhotoId] = useState<number | null>(null);
+  const [deletingDocumentId, setDeletingDocumentId] = useState<number | null>(
+    null,
+  );
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
@@ -222,7 +227,7 @@ export default function AnimalDetailsPage() {
         'Czy na pewno chcesz usunąć to zwierzę? Tej operacji nie można cofnąć.',
       )
     ) {
-      setIsSaving(true);
+      setIsDeleting(true);
       try {
         const res = await authorizedFetch(`/api/animals/${id}`, {
           method: 'DELETE',
@@ -232,7 +237,7 @@ export default function AnimalDetailsPage() {
       } catch (err: any) {
         setError(err.message);
       } finally {
-        setIsSaving(false);
+        setIsDeleting(false);
       }
     }
   };
@@ -264,6 +269,46 @@ export default function AnimalDetailsPage() {
       setAdoptionError(err.message);
     } finally {
       setIsAdoptionSaving(false);
+    }
+  };
+
+  const handlePhotoDelete = async (photoId: number) => {
+    setDeletingPhotoId(photoId);
+    setPhotoUploadStatus('Usuwanie zdjęcia...');
+    try {
+      const res = await authorizedFetch(`/api/photos/${photoId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Nie udało się usunąć zdjęcia.');
+      }
+      await fetchAnimal();
+      setPhotoUploadStatus(null);
+    } catch (err: any) {
+      setPhotoUploadStatus(`Błąd: ${err.message}`);
+    } finally {
+      setDeletingPhotoId(null);
+    }
+  };
+
+  const handleDocumentDelete = async (documentId: number) => {
+    setDeletingDocumentId(documentId);
+    setDocUploadStatus('Usuwanie dokumentu...');
+    try {
+      const res = await authorizedFetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Nie udało się usunąć dokumentu.');
+      }
+      await fetchAnimal();
+      setDocUploadStatus(null);
+    } catch (err: any) {
+      setDocUploadStatus(`Błąd: ${err.message}`);
+    } finally {
+      setDeletingDocumentId(null);
     }
   };
 
@@ -549,7 +594,15 @@ export default function AnimalDetailsPage() {
                   sizes='(max-width: 768px) 50vw, 20vw'
                   className='object-cover bg-[rgba(17,45,78,0.08)]'
                 />
-                {/* TODO: Add delete button per photo */}
+                <button
+                  type='button'
+                  onClick={() => handlePhotoDelete(photo.id)}
+                  disabled={deletingPhotoId === photo.id}
+                  className='absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(28,42,50,0.7)] text-white shadow-md transition-colors hover:bg-[rgba(28,42,50,0.85)] disabled:opacity-60'
+                >
+                  <X className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span className='sr-only'>Usuń zdjęcie</span>
+                </button>
               </div>
             ))}
             {animal.photos.length < 5 && (
@@ -608,7 +661,15 @@ export default function AnimalDetailsPage() {
                 >
                   {doc.fileName}
                 </a>
-                {/* TODO: Add delete button per doc */}
+                <button
+                  type='button'
+                  onClick={() => handleDocumentDelete(doc.id)}
+                  disabled={deletingDocumentId === doc.id}
+                  className='ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(28,42,50,0.12)] text-[var(--color-ink)] shadow-sm transition-colors hover:bg-[rgba(28,42,50,0.2)] disabled:opacity-60'
+                >
+                  <X className='h-3.5 w-3.5' aria-hidden='true' />
+                  <span className='sr-only'>Usuń dokument</span>
+                </button>
               </li>
             ))}
             {animal.documents.length === 0 && (
@@ -904,7 +965,7 @@ export default function AnimalDetailsPage() {
             <button
               type='button'
               onClick={handleDelete}
-              disabled={isSaving}
+              disabled={isDeleting}
               className='btn-danger text-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed'
             >
               <Trash2 aria-hidden='true' className='h-4 w-4' />

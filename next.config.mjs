@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    workerThreads: true,
+  },
   images: {
     // Avoid embedding S3 env values into build output (Netlify secrets scan).
     remotePatterns: [
