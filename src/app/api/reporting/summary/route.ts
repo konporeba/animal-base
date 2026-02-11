@@ -2,6 +2,9 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET() {
   // TODO: Add authentication check
   try {
@@ -15,9 +18,9 @@ export async function GET() {
         createdAt: { gte: startOfCurrentYear },
       },
     });
-    const yearlyAdoptions = await prisma.adoption.count({
+    const currentInAdoption = await prisma.animal.count({
       where: {
-        createdAt: { gte: startOfCurrentYear },
+        status: 'ADOPTION',
       },
     });
     const yearlyReturns = await prisma.animal.count({
@@ -33,11 +36,6 @@ export async function GET() {
           createdAt: { gte: startOfCurrentMonth },
         },
     });
-    const monthlyAdoptions = await prisma.adoption.count({
-      where: {
-        createdAt: { gte: startOfCurrentMonth },
-      },
-    });
     const monthlyReturns = await prisma.animal.count({
         where: {
             origin: 'RETURN',
@@ -49,19 +47,23 @@ export async function GET() {
       yearly: {
         year: now.getFullYear(),
         intakes: yearlyIntakes,
-        adoptions: yearlyAdoptions,
+        adoptions: currentInAdoption,
         returns: yearlyReturns,
       },
       monthly: {
         month: now.getMonth() + 1,
         year: now.getFullYear(),
         intakes: monthlyIntakes,
-        adoptions: monthlyAdoptions,
+        adoptions: currentInAdoption,
         returns: monthlyReturns,
       },
     };
 
-    return NextResponse.json(summary);
+    return NextResponse.json(summary, {
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+      },
+    });
 
   } catch (error) {
     console.error('Failed to generate summary:', error);

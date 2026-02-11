@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   title: 'AnimalBase',
   description:
     'System zarządzania zwierzętami dla fundacji i domów tymczasowych',
+  icons: {
+    icon: '/animal-base-sygnet-rounded.png',
+  },
 };
 
 export default function RootLayout({

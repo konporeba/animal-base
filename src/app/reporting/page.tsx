@@ -110,7 +110,7 @@ export default function ReportingPage() {
                         <p className='text-3xl font-bold text-[#112D4E]'>
                           {summary.monthly.adoptions}
                         </p>
-                        <p className='text-sm muted'>Adopcje</p>
+                        <p className='text-sm muted'>W adopcji (obecnie)</p>
                       </div>
                       <div>
                         <p className='text-3xl font-bold text-[rgba(17,45,78,0.65)]'>
@@ -136,7 +136,7 @@ export default function ReportingPage() {
                         <p className='text-3xl font-bold text-[#112D4E]'>
                           {summary.yearly.adoptions}
                         </p>
-                        <p className='text-sm muted'>Adopcje</p>
+                        <p className='text-sm muted'>W adopcji (obecnie)</p>
                       </div>
                       <div>
                         <p className='text-3xl font-bold text-[rgba(17,45,78,0.65)]'>
