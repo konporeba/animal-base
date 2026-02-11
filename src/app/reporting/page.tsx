@@ -153,14 +153,27 @@ export default function ReportingPage() {
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setShouldAnimate(!media.matches);
+    const update = (event?: MediaQueryListEvent) =>
+      setShouldAnimate(!(event?.matches ?? media.matches));
+
     update();
-    if ('addEventListener' in media) {
+
+    if (typeof media.addEventListener === 'function') {
       media.addEventListener('change', update);
       return () => media.removeEventListener('change', update);
     }
-    media.addListener(update);
-    return () => media.removeListener(update);
+
+    const legacyMedia = media as MediaQueryList & {
+      addListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+      removeListener?: (listener: (e: MediaQueryListEvent) => void) => void;
+    };
+
+    if (typeof legacyMedia.addListener === 'function') {
+      legacyMedia.addListener(update);
+      return () => legacyMedia.removeListener?.(update);
+    }
+
+    return () => {};
   }, []);
 
   useEffect(() => {
