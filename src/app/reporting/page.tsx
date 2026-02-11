@@ -18,6 +18,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import type { TooltipFormatter } from 'recharts';
 import {
   Activity,
   Building,
@@ -120,12 +121,13 @@ const tooltipStyle = {
   boxShadow: '0 14px 28px rgba(28, 42, 50, 0.12)',
 };
 
-const tooltipValueFormatter = (
-  value: number | string | undefined,
-  name: string,
-  item?: { payload?: { name?: string } },
+const tooltipValueFormatter: TooltipFormatter<number | string, string> = (
+  value,
+  name,
+  item,
 ) => {
-  const label = item?.payload?.name ?? name;
+  const label =
+    (item as { payload?: { name?: string } } | undefined)?.payload?.name ?? name;
   const safeValue = value ?? 0;
   return [`${safeValue} szt.`, label];
 };
