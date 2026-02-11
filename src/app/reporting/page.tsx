@@ -121,12 +121,13 @@ const tooltipStyle = {
 };
 
 const tooltipValueFormatter = (
-  value: number | string,
+  value: number | string | undefined,
   name: string,
   item?: { payload?: { name?: string } },
 ) => {
   const label = item?.payload?.name ?? name;
-  return [`${value} szt.`, label];
+  const safeValue = value ?? 0;
+  return [`${safeValue} szt.`, label];
 };
 
 const buildOrderedData = (
