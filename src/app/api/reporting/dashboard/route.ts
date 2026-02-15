@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 type MonthlyRow = { month: Date; count: number | bigint };
+type LocationTypeRow = { type: string; count: bigint };
 
 const toKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}`;
 
@@ -28,11 +29,20 @@ export async function GET() {
     const startOfWindow = new Date(now.getFullYear(), now.getMonth() - 11, 1);
     const monthList = buildMonthList(startOfWindow, 12);
 
+    // Get location type breakdown using raw SQL to join Animal with Location
+    const locationTypeGroups = await prisma.$queryRaw<LocationTypeRow[]>`
+      SELECT l.type, COUNT(a.id)::bigint AS count
+      FROM "Animal" a
+      LEFT JOIN "Location" l ON a."currentLocationId" = l.id
+      WHERE l.type IS NOT NULL
+      GROUP BY l.type
+    `;
+
     const [
-      statusGroups,
       originGroups,
       speciesGroups,
       genderGroups,
+      totalAnimals,
       recentTotal,
       recentInAdoption,
       recentSterilized,
@@ -41,10 +51,6 @@ export async function GET() {
       monthlyReturns,
       avgAdoptionDays,
     ] = await Promise.all([
-      prisma.animal.groupBy({
-        by: ['status'],
-        _count: { status: true },
-      }),
       prisma.animal.groupBy({
         by: ['origin'],
         where: {
@@ -60,17 +66,20 @@ export async function GET() {
         by: ['gender'],
         _count: { gender: true },
       }),
+      prisma.animal.count(),
       prisma.animal.count({
         where: {
           createdAt: { gte: startOfWindow },
         },
       }),
-      prisma.animal.count({
-        where: {
-          status: 'ADOPTION',
-          createdAt: { gte: startOfWindow },
-        },
-      }),
+      // Count animals in ADOPTION type locations
+      prisma.$queryRaw<{ count: bigint }[]>`
+        SELECT COUNT(a.id)::bigint AS count
+        FROM "Animal" a
+        JOIN "Location" l ON a."currentLocationId" = l.id
+        WHERE l.type = 'ADOPTION'
+          AND a."createdAt" >= ${startOfWindow}
+      `,
       prisma.animal.count({
         where: {
           sterilized: true,
@@ -85,12 +94,14 @@ export async function GET() {
         GROUP BY 1
         ORDER BY 1
       `,
+      // Count adoptions (animals in ADOPTION type locations) by month
       prisma.$queryRaw<MonthlyRow[]>`
-        SELECT date_trunc('month', "createdAt") AS month,
+        SELECT date_trunc('month', a."createdAt") AS month,
                COUNT(*)::int AS count
-        FROM "Animal"
-        WHERE "createdAt" >= ${startOfWindow}
-          AND "status" = 'ADOPTION'
+        FROM "Animal" a
+        JOIN "Location" l ON a."currentLocationId" = l.id
+        WHERE a."createdAt" >= ${startOfWindow}
+          AND l.type = 'ADOPTION'
         GROUP BY 1
         ORDER BY 1
       `,
@@ -111,10 +122,12 @@ export async function GET() {
       `,
     ]);
 
-    const statusBreakdown = statusGroups.map((row) => ({
-      status: row.status,
-      count: row._count.status,
+    // Build location type breakdown for status breakdown
+    const statusBreakdown = locationTypeGroups.map((row) => ({
+      status: row.type,
+      count: toNumber(row.count),
     }));
+
     const originBreakdown = originGroups.map((row) => ({
       origin: row.origin,
       count: row._count.origin,
@@ -154,17 +167,16 @@ export async function GET() {
       0,
     );
 
-    const statusMap = new Map(
-      statusBreakdown.map((row) => [row.status, row.count]),
+    // Build location type map for KPIs
+    const locationTypeMap = new Map(
+      locationTypeGroups.map((row) => [row.type, toNumber(row.count)]),
     );
-    const totalAnimals = statusBreakdown.reduce(
-      (sum, row) => sum + row.count,
-      0,
-    );
+
+    const inAdoptionCount = toNumber(recentInAdoption[0]?.count ?? 0);
 
     const adoptionRate =
       intakesTotal > 0
-        ? Math.round((recentInAdoption / intakesTotal) * 100)
+        ? Math.round((inAdoptionCount / intakesTotal) * 100)
         : 0;
     const sterilizedRate =
       intakesTotal > 0
@@ -180,10 +192,10 @@ export async function GET() {
       updatedAt: now.toISOString(),
       kpis: {
         totalAnimals,
-        inAdoption: statusMap.get('ADOPTION') ?? 0,
-        inFoster: statusMap.get('FOSTER_HOME') ?? 0,
-        inFoundation: statusMap.get('FOUNDATION') ?? 0,
-        inVet: statusMap.get('VETERINARY_CLINIC') ?? 0,
+        inAdoption: locationTypeMap.get('ADOPTION') ?? 0,
+        inFoster: locationTypeMap.get('FOSTER_HOME') ?? 0,
+        inFoundation: locationTypeMap.get('FOUNDATION') ?? 0,
+        inVet: locationTypeMap.get('VETERINARY') ?? 0,
         intakesTotal,
         returnsTotal,
         adoptionRate,
