@@ -28,7 +28,6 @@ model Animal {
   id                     Int        @id @default(autoincrement())
   name                   String
   species                Species
-  age                    String     // Legacy field - kept for backward compatibility
   estimatedBirthDate     DateTime?  // Month and year of birth (day set to 1st)
   gender                 Gender
   color                  String
@@ -146,6 +145,7 @@ enum Status {
   ADOPTION
   FOSTER_HOME
   FOUNDATION
+  SHELTER
   VETERINARY_CLINIC
 }
 

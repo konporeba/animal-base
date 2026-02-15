@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import * as XLSX from 'xlsx';
+import { calculateAge } from '@/lib/age';
 
 export async function GET() {
   // TODO: Add authentication check
@@ -10,6 +11,7 @@ export async function GET() {
       ADOPTION: 'Do adopcji',
       FOSTER_HOME: 'Dom tymczasowy',
       FOUNDATION: 'Fundacja',
+      SHELTER: 'Schronisko',
       VETERINARY_CLINIC: 'Klinika weterynaryjna',
     };
 
@@ -40,7 +42,7 @@ export async function GET() {
       'Imię': animal.name,
       'Gatunek': animal.species === 'DOG' ? 'Pies' : 'Kot',
       'Płeć': animal.gender === 'MALE' ? 'Samiec' : 'Samica',
-      'Wiek': animal.age,
+      'Wiek': animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : 'Nieznany',
       'Maść': animal.color,
       'Status': statusLabels[animal.status] || animal.status,
       'Pochodzenie': originLabels[animal.origin] || animal.origin,

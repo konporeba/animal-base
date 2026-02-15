@@ -7,7 +7,8 @@ export const speciesOptions = [
 export const statusOptions = [
     { value: 'ADOPTION', label: 'Adoptowany' },
     { value: 'FOSTER_HOME', label: 'Dom tymczasowy' },
-    { value: 'FOUNDATION', label: 'W fundacji' },
+    { value: 'FOUNDATION', label: 'Fundacja' },
+    { value: 'SHELTER', label: 'Schronisko' },
     { value: 'VETERINARY_CLINIC', label: 'Klinika weterynaryjna' },
 ];
 

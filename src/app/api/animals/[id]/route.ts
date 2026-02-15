@@ -7,7 +7,6 @@ import { z } from 'zod';
 const animalUpdateSchema = z.object({
   name: z.string().min(1).optional(),
   species: z.enum(['DOG', 'CAT']).optional(),
-  age: z.string().optional(), // Legacy field
   estimatedBirthDate: z.union([z.string().datetime(), z.date()]).nullable().optional(),
   gender: z.enum(['MALE', 'FEMALE']).optional(),
   color: z.string().min(1).optional(),
@@ -67,9 +66,30 @@ export async function PUT(request: Request, { params }: Params) {
     const json = await request.json();
     const data = animalUpdateSchema.parse(json);
 
+    // If location is being updated, set status based on location type
+    let updateData = { ...data };
+    if (data.currentLocationId) {
+      const location = await prisma.location.findUnique({
+        where: { id: data.currentLocationId },
+        select: { type: true },
+      });
+
+      if (location) {
+        // Map LocationType to Status
+        const typeToStatusMap: Record<string, string> = {
+          'FOUNDATION': 'FOUNDATION',
+          'SHELTER': 'SHELTER',
+          'FOSTER_HOME': 'FOSTER_HOME',
+          'VETERINARY': 'VETERINARY_CLINIC',
+          'ADOPTION': 'ADOPTION',
+        };
+        updateData.status = typeToStatusMap[location.type] as any;
+      }
+    }
+
     const updatedAnimal = await prisma.animal.update({
       where: { id },
-      data,
+      data: updateData,
     });
 
     return NextResponse.json(updatedAnimal);

@@ -27,7 +27,6 @@ async function getUserIdFromRequest(request: Request): Promise<number | null> {
 const animalSchema = z.object({
   name: z.string().min(1, { message: "Imię jest wymagane" }),
   species: z.enum(['DOG', 'CAT']),
-  age: z.string().optional().default(''), // Legacy field - optional for backward compatibility
   estimatedBirthDate: z.union([z.string().datetime(), z.date()]).nullable().optional(),
   gender: z.enum(['MALE', 'FEMALE']),
   color: z.string().min(1, { message: "Maść jest wymagana" }),
@@ -144,8 +143,32 @@ export async function POST(request: Request) {
     const json = await request.json();
     const data = animalSchema.parse(json);
 
+    // If location is provided, set status based on location type
+    let finalStatus = data.status;
+    if (data.currentLocationId) {
+      const location = await prisma.location.findUnique({
+        where: { id: data.currentLocationId },
+        select: { type: true },
+      });
+
+      if (location) {
+        // Map LocationType to Status
+        const typeToStatusMap: Record<string, string> = {
+          'FOUNDATION': 'FOUNDATION',
+          'SHELTER': 'SHELTER',
+          'FOSTER_HOME': 'FOSTER_HOME',
+          'VETERINARY': 'VETERINARY_CLINIC',
+          'ADOPTION': 'ADOPTION',
+        };
+        finalStatus = typeToStatusMap[location.type] as any || data.status;
+      }
+    }
+
     const animal = await prisma.animal.create({
-      data,
+      data: {
+        ...data,
+        status: finalStatus,
+      },
     });
 
     return NextResponse.json(animal, { status: 201 });

@@ -437,7 +437,7 @@ export default function AnimalDetailsPage() {
     const rows = [
       ['Imię', animal.name],
       ['Gatunek', findLabel(speciesOptions, animal.species)],
-      ['Wiek', animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : animal.age],
+      ['Wiek', animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : 'Nieznany'],
       ['Płeć', findLabel(genderOptions, animal.gender)],
       ['Maść', animal.color],
       ['Nr czipa / tatuażu', animal.chipNumber || '—'],

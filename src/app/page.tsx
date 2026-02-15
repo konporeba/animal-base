@@ -127,7 +127,7 @@ export default function HomePage() {
         <section className='hero-section' id='top'>
           <div className='max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center'>
             <div className='space-y-6'>
-              <div className='chip'>
+              <div className='chip' suppressHydrationWarning>
                 <span aria-hidden='true'>🐾</span>
                 Nowoczesny panel dla fundacji i domów tymczasowych
               </div>
@@ -183,10 +183,10 @@ export default function HomePage() {
                   Każdy etap pod kontrolą. Każde zwierzę zaopiekowane.
                 </span>
               </div>
-              <div className='floating-tag tag-one'>
+              <div className='floating-tag tag-one' suppressHydrationWarning>
                 🐶 Zwierzak trafia pod opiekę!
               </div>
-              <div className='floating-tag tag-two'>
+              <div className='floating-tag tag-two' suppressHydrationWarning>
                 🐱 Nowy dom znaleziony!
               </div>
               <div className='floating-orb orb-two'></div>
@@ -218,7 +218,7 @@ export default function HomePage() {
                   <li>✅ Natychmiastowy dostęp do potrzebnych informacji</li>
                   <li>✅ Mniej papierologii, więcej czasu na opiekę.</li>
                 </ul>
-                <div className='mini-banner'>
+                <div className='mini-banner' suppressHydrationWarning>
                   <span>💛</span>
                   Technologia w służbie zwierzętom.
                 </div>
@@ -276,7 +276,7 @@ export default function HomePage() {
               <span className='brand-word'>Base</span>
             </span>
           </div>
-          <p className='footer-center order-2 sm:order-none'>
+          <p className='footer-center order-2 sm:order-none' suppressHydrationWarning>
             © 2026 Konrad Poreba
           </p>
           <p className='text-sm muted text-center sm:text-right order-3 sm:order-none'>

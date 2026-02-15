@@ -29,22 +29,10 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const [filters, setFilters] = useState<Filters>(() => {
-    // Initialize from localStorage to prevent flash of wrong content
-    // Default to 'user' (Moje lokalizacje) instead of 'all'
-    if (typeof window !== 'undefined') {
-      const savedFilter = localStorage.getItem('locationFilter');
-      return {
-        status: '',
-        origin: '',
-        locationFilter: savedFilter || 'user',
-      };
-    }
-    return {
-      status: '',
-      origin: '',
-      locationFilter: 'user',
-    };
+  const [filters, setFilters] = useState<Filters>({
+    status: '',
+    origin: '',
+    locationFilter: 'user',
   });
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'tile'>('tile');
@@ -120,6 +108,9 @@ export default function DashboardPage() {
       return;
     }
 
+    // Always default to 'user' on page load (don't restore from localStorage)
+    // This ensures users always see their assigned locations first
+
     Promise.all([fetchLocations(), fetchUserProfile(), fetchTotalCount()]);
   }, [router]);
 
@@ -136,17 +127,11 @@ export default function DashboardPage() {
   ) => {
     const { name, value } = e.target;
     setFilters((prev) => ({ ...prev, [name]: value }));
-
-    // Save location filter preference to localStorage
-    if (name === 'locationFilter') {
-      localStorage.setItem('locationFilter', value);
-    }
   };
 
   const clearFilters = () => {
     setFilters({ status: '', origin: '', locationFilter: 'user' });
     setSearchTerm('');
-    localStorage.setItem('locationFilter', 'user');
   };
 
   return (
@@ -290,9 +275,6 @@ const FilterSidebar = ({
       ...prev,
       locationFilter: prev.locationFilter === locationValue ? 'all' : locationValue,
     }));
-    // Save to localStorage
-    const newValue = filters.locationFilter === locationValue ? 'all' : locationValue;
-    localStorage.setItem('locationFilter', newValue);
   };
 
   // Color classes for location badges
@@ -407,7 +389,9 @@ const FilterSidebar = ({
           <div>
             <h3 className='text-sm font-semibold text-[var(--color-ink)] mb-3'>Lokalizacja</h3>
             <div className='flex flex-wrap gap-2'>
-              {locations.map((loc: Location) => {
+              {locations
+                .filter((loc: Location) => loc.type !== 'ADOPTION')
+                .map((loc: Location) => {
                 const locType = locationTypeOptions.find((opt) => opt.value === loc.type);
                 const colors = colorClasses[locType?.color as keyof typeof colorClasses] || colorClasses.orange;
                 const isActive = filters.locationFilter === String(loc.id);
@@ -477,7 +461,6 @@ const ActiveFilters = ({ filters, searchTerm, setFilters, setSearchTerm, locatio
       setSearchTerm('');
     } else if (filterName === 'locationFilter') {
       setFilters((prev: Filters) => ({ ...prev, locationFilter: 'user' }));
-      localStorage.setItem('locationFilter', 'user');
     } else {
       setFilters((prev: Filters) => ({ ...prev, [filterName]: '' }));
     }
@@ -486,7 +469,6 @@ const ActiveFilters = ({ filters, searchTerm, setFilters, setSearchTerm, locatio
   const clearAll = () => {
     setFilters((prev: Filters) => ({ ...prev, status: '', origin: '', locationFilter: 'user' }));
     setSearchTerm('');
-    localStorage.setItem('locationFilter', 'user');
   };
 
   return (
@@ -574,7 +556,7 @@ const AnimalListView = ({ animals }: { animals: Animal[] }) => (
               {animal.species === 'DOG' ? 'Pies' : 'Kot'}
             </td>
             <td className='px-6 py-4 muted'>
-              {animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : animal.age}
+              {animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : 'Nieznany'}
             </td>
             <td className='px-6 py-4'>
               {animal.status === 'ADOPTION' ? (
@@ -632,7 +614,7 @@ const AnimalTileView = ({ animals }: { animals: Animal[] }) => (
               {animal.name}
             </h3>
             <p className='text-sm muted'>
-              {animal.species === 'DOG' ? 'Pies' : 'Kot'}, {animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : animal.age}
+              {animal.species === 'DOG' ? 'Pies' : 'Kot'}, {animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : 'Wiek nieznany'}
             </p>
             {animal.status === 'ADOPTION' ? (
               <div className='inline-flex items-center gap-2'>
