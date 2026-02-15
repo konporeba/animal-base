@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, PlusCircle, FileText, Settings, MapPin, Menu, X, LogOut } from 'lucide-react';
+import { Home, PlusCircle, FileText, Settings, MapPin, Menu, X, LogOut, Plus } from 'lucide-react';
 import { UserProfile } from '@/types';
 
 interface NavigationProps {
@@ -172,16 +172,6 @@ export default function Navigation({ userProfile }: NavigationProps) {
                 </Link>
               );
             })}
-
-            {/* Add Animal - Mobile */}
-            <Link
-              href="/animals/new"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 btn-primary text-sm font-medium"
-            >
-              <PlusCircle className="h-5 w-5" />
-              Dodaj zwierzę
-            </Link>
 
             {/* User Info & Logout - Mobile */}
             <div className="pt-3 mt-3 border-t border-[var(--color-border)]">

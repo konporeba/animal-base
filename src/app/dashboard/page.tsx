@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { RotateCcw, Settings, X, Search, Grid3x3, List, Eye } from 'lucide-react';
+import { RotateCcw, Settings, X, Search, Grid3x3, List, Eye, SlidersHorizontal, Plus } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
 import { useDebounce } from '@/hooks/useDebounce';
 import { calculateAge } from '@/lib/age';
@@ -36,6 +36,7 @@ export default function DashboardPage() {
   });
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'tile'>('tile');
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   const fetchAnimals = useCallback(async () => {
@@ -137,31 +138,103 @@ export default function DashboardPage() {
   return (
     <div className='page-shell'>
       <Navigation userProfile={userProfile} />
+
+      {/* Mobile Filter Drawer - Full Screen (outside main layout) */}
+      {isMobileFilterOpen && (
+        <div className='fixed inset-0 bg-white z-[9999] md:hidden overflow-y-auto'>
+          {/* Header */}
+          <div className='sticky top-0 bg-white border-b border-[rgba(17,45,78,0.1)] px-4 py-3 flex items-center justify-between shadow-sm z-10'>
+            <h2 className='text-lg font-semibold text-[var(--color-ink)]'>Filtry</h2>
+            <button
+              onClick={() => setIsMobileFilterOpen(false)}
+              className='p-2 hover:bg-gray-100 rounded-lg transition-colors'
+              aria-label='Zamknij filtry'
+            >
+              <X className='h-5 w-5' />
+            </button>
+          </div>
+          {/* Filter Content */}
+          <div className='p-4'>
+            <FilterSidebar
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              filters={filters}
+              setFilters={setFilters}
+              locations={locations}
+              userProfile={userProfile}
+              isMobile={true}
+            />
+          </div>
+        </div>
+      )}
+
       <main className='max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 animate-fade-up'>
         <div className='flex gap-6'>
-          {/* Sidebar Filters */}
-          <FilterSidebar
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            filters={filters}
-            setFilters={setFilters}
-            locations={locations}
-            userProfile={userProfile}
-          />
+          {/* Desktop Sidebar - hidden on mobile */}
+          <div className='hidden md:block'>
+            <FilterSidebar
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              filters={filters}
+              setFilters={setFilters}
+              locations={locations}
+              userProfile={userProfile}
+              isMobile={false}
+            />
+          </div>
 
           {/* Main Content Area */}
           <div className='flex-1 min-w-0'>
             {/* Active Filters & Controls */}
             <div className='mb-6 space-y-4'>
               {/* Top Bar: Count, View Mode, Clear */}
-              <div className='flex items-center justify-between flex-wrap gap-3'>
+              <div className='flex items-center justify-between gap-3'>
                 <div className='text-sm muted'>
                   Wyświetlono <span className='font-semibold text-[var(--color-ink)]'>{animals.length}</span> z{' '}
                   <span className='font-semibold text-[var(--color-ink)]'>{totalAnimalsCount}</span> zwierząt
                 </div>
                 <div className='flex items-center gap-3'>
-                  {/* View Mode Toggle */}
-                  <div className='flex items-center gap-1 bg-[rgba(249,247,247,0.85)] rounded-lg p-1 border border-[rgba(17,45,78,0.1)]'>
+                  {/* Mobile Filter & Reset Icons */}
+                  <div className='md:hidden flex items-center gap-2'>
+                    {/* Filter Icon with Badge */}
+                    <button
+                      onClick={() => setIsMobileFilterOpen(true)}
+                      className='relative p-2 text-[var(--color-ink)] hover:text-[var(--color-primary)] transition-colors'
+                      aria-label='Otwórz filtry'
+                    >
+                      <SlidersHorizontal className='h-5 w-5' />
+                      {(() => {
+                        const activeCount = [
+                          filters.status,
+                          filters.origin,
+                          searchTerm,
+                          filters.locationFilter !== 'user' ? filters.locationFilter : null
+                        ].filter(Boolean).length;
+                        return activeCount > 0 ? (
+                          <span className='absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-bold text-white bg-orange-500 rounded-full'>
+                            {activeCount}
+                          </span>
+                        ) : null;
+                      })()}
+                    </button>
+
+                    {/* Reset Filters Icon */}
+                    {(() => {
+                      const hasActiveFilters = filters.status || filters.origin || searchTerm || filters.locationFilter !== 'user';
+                      return hasActiveFilters ? (
+                        <button
+                          onClick={clearFilters}
+                          className='p-2 text-[var(--color-ink)] hover:text-orange-600 transition-colors'
+                          aria-label='Wyczyść filtry'
+                        >
+                          <RotateCcw className='h-5 w-5' />
+                        </button>
+                      ) : null;
+                    })()}
+                  </div>
+
+                  {/* View Mode Toggle - Desktop only */}
+                  <div className='hidden md:flex items-center gap-1 bg-[rgba(249,247,247,0.85)] rounded-lg p-1 border border-[rgba(17,45,78,0.1)]'>
                     <button
                       onClick={() => setViewMode('tile')}
                       className={`p-2 rounded transition-colors ${
@@ -188,14 +261,16 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Active Filter Pills */}
-              <ActiveFilters
-                filters={filters}
-                searchTerm={searchTerm}
-                setFilters={setFilters}
-                setSearchTerm={setSearchTerm}
-                locations={locations}
-              />
+              {/* Active Filter Pills - Desktop only */}
+              <div className='hidden md:block'>
+                <ActiveFilters
+                  filters={filters}
+                  searchTerm={searchTerm}
+                  setFilters={setFilters}
+                  setSearchTerm={setSearchTerm}
+                  locations={locations}
+                />
+              </div>
             </div>
 
             {/* No Locations Prompt */}
@@ -243,6 +318,15 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
+
+      {/* Floating Action Button - Mobile Only */}
+      <Link
+        href="/animals/new"
+        className="md:hidden fixed bottom-6 right-6 z-[9998] w-14 h-14 bg-[var(--color-primary)] text-white rounded-full shadow-lg hover:shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 border-2 border-white"
+        aria-label="Dodaj zwierzę"
+      >
+        <Plus className="h-6 w-6" strokeWidth={2.5} />
+      </Link>
     </div>
   );
 }
@@ -255,6 +339,7 @@ const FilterSidebar = ({
   setFilters,
   locations,
   userProfile,
+  isMobile = false,
 }: any) => {
   const toggleStatus = (statusValue: string) => {
     setFilters((prev: Filters) => ({
@@ -287,8 +372,8 @@ const FilterSidebar = ({
   };
 
   return (
-    <aside className='w-64 flex-shrink-0'>
-      <div className='panel p-5 sticky top-6 space-y-6'>
+    <aside className={isMobile ? 'w-full' : 'w-64 flex-shrink-0'}>
+      <div className={isMobile ? 'space-y-6' : 'panel p-5 sticky top-6 space-y-6'}>
         {/* Search */}
         <div>
           <div className='relative'>
