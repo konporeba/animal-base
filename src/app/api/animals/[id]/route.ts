@@ -7,7 +7,8 @@ import { z } from 'zod';
 const animalUpdateSchema = z.object({
   name: z.string().min(1).optional(),
   species: z.enum(['DOG', 'CAT']).optional(),
-  age: z.string().min(1).optional(),
+  age: z.string().optional(), // Legacy field
+  estimatedBirthDate: z.union([z.string().datetime(), z.date()]).nullable().optional(),
   gender: z.enum(['MALE', 'FEMALE']).optional(),
   color: z.string().min(1).optional(),
   distinguishingFeatures: z.string().optional(),
@@ -17,6 +18,7 @@ const animalUpdateSchema = z.object({
   locationFound: z.string().min(1).optional(),
   origin: z.enum(['FOUND', 'INTERVENTION', 'VET', 'RETURN']).optional(),
   status: z.enum(['ADOPTION', 'FOSTER_HOME', 'FOUNDATION', 'VETERINARY_CLINIC']).optional(),
+  currentLocationId: z.number().int().positive().optional(),
   notes: z.string().optional(),
 });
 
@@ -36,6 +38,7 @@ export async function GET(request: Request, { params }: Params) {
     const animal = await prisma.animal.findUnique({
       where: { id },
       include: {
+        currentLocation: true,
         photos: true,
         documents: true,
         adoption: true,

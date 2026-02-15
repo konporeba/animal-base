@@ -15,15 +15,21 @@ model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   password  String
+  name      String?
+  role      UserRole @default(USER)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  locations UserLocation[]
 }
 
 model Animal {
   id                     Int        @id @default(autoincrement())
   name                   String
   species                Species
-  age                    String
+  age                    String     // Legacy field - kept for backward compatibility
+  estimatedBirthDate     DateTime?  // Month and year of birth (day set to 1st)
   gender                 Gender
   color                  String
   distinguishingFeatures String     @db.Text
@@ -33,13 +39,18 @@ model Animal {
   locationFound          String
   origin                 Origin
   status                 Status
+  currentLocationId      Int?
   notes                  String?    @db.Text
   createdAt              DateTime   @default(now())
   updatedAt              DateTime   @updatedAt
 
-  photos    Photo[]
-  documents Document[]
-  adoption  Adoption?
+  currentLocation Location?  @relation(fields: [currentLocationId], references: [id])
+  photos          Photo[]
+  documents       Document[]
+  adoption        Adoption?
+
+  @@index([currentLocationId])
+  @@index([status])
 }
 
 model Photo {
@@ -80,6 +91,40 @@ model Adoption {
   updatedAt        DateTime  @updatedAt
 }
 
+model Location {
+  id        Int          @id @default(autoincrement())
+  name      String
+  type      LocationType
+  address   String?
+  city      String?
+  phone     String?
+  email     String?
+  notes     String?      @db.Text
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  animals Animal[]
+  users   UserLocation[]
+
+  @@index([type])
+  @@index([isActive])
+}
+
+model UserLocation {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  locationId Int
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, locationId])
+  @@index([userId])
+  @@index([locationId])
+}
+
 enum Species {
   DOG
   CAT
@@ -102,4 +147,17 @@ enum Status {
   FOSTER_HOME
   FOUNDATION
   VETERINARY_CLINIC
+}
+
+enum LocationType {
+  FOUNDATION
+  SHELTER
+  FOSTER_HOME
+  VETERINARY
+  ADOPTION
+}
+
+enum UserRole {
+  ADMIN
+  USER
 }

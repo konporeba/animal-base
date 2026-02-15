@@ -30,6 +30,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
+import { UserProfile } from '@/types';
+import Navigation from '@/components/Navigation';
 
 interface MonthlySeriesRow {
   month: string;
@@ -148,6 +150,7 @@ const buildOrderedData = (
 
 export default function ReportingPage() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -176,6 +179,24 @@ export default function ReportingPage() {
     }
 
     return () => {};
+  }, []);
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const res = await authorizedFetch('/api/user/profile');
+        if (res.ok) {
+          const profileData: UserProfile = await res.json();
+          setUserProfile(profileData);
+          // Cache user role to prevent navigation flash
+          localStorage.setItem('userRole', profileData.role);
+        }
+      } catch (err) {
+        console.error('Error fetching user profile:', err);
+      }
+    };
+
+    fetchUserProfile();
   }, []);
 
   useEffect(() => {
@@ -283,27 +304,7 @@ export default function ReportingPage() {
 
   return (
     <div className='page-shell'>
-      <header className='header-bar'>
-        <div className='max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex flex-wrap gap-4 justify-between items-center'>
-          <div>
-            <p className='section-kicker'>Raporty i Statystyki</p>
-            <h1 className='text-2xl font-semibold'>Panel analityczny</h1>
-            {dashboard?.updatedAt && (
-              <p className='text-sm muted mt-1'>
-                Aktualizacja: {new Date(dashboard.updatedAt).toLocaleString('pl-PL')}
-              </p>
-            )}
-          </div>
-          <Link
-            href='/dashboard'
-            className='btn-outline btn-compact text-sm inline-flex items-center gap-2'
-          >
-            <span aria-hidden='true'>&larr;</span>
-            <span className='sm:hidden'>Wróć</span>
-            <span className='hidden sm:inline'>Wróć do listy</span>
-          </Link>
-        </div>
-      </header>
+      <Navigation userProfile={userProfile} />
 
       <main className='max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 animate-fade-up space-y-10'>
         {isLoading ? (
@@ -316,9 +317,16 @@ export default function ReportingPage() {
               <section className='space-y-4'>
                 <div className='flex items-center justify-between flex-wrap gap-3'>
                   <h2 className='text-xl font-semibold'>Kluczowe wskaźniki</h2>
-                  <div className='inline-flex items-center gap-2 text-sm muted'>
-                    <TrendingUp className='h-4 w-4' aria-hidden='true' />
-                    12 ostatnich miesięcy
+                  <div className='flex flex-col items-end gap-1'>
+                    <div className='inline-flex items-center gap-2 text-sm muted'>
+                      <TrendingUp className='h-4 w-4' aria-hidden='true' />
+                      12 ostatnich miesięcy
+                    </div>
+                    {dashboard?.updatedAt && (
+                      <p className='text-xs muted'>
+                        Aktualizacja: {new Date(dashboard.updatedAt).toLocaleString('pl-PL')}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
@@ -594,7 +602,7 @@ export default function ReportingPage() {
                       onClick={() =>
                         downloadReport('/api/reporting/export/excel', 'raport-zwierzeta.xlsx')
                       }
-                      className='btn-primary btn-compact text-sm inline-flex items-center gap-2'
+                      className='btn-outline inline-flex items-center gap-2'
                     >
                       <Download className='h-4 w-4' aria-hidden='true' />
                       Eksportuj do Excel

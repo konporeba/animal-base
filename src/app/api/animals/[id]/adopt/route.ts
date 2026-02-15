@@ -7,7 +7,11 @@ const adoptionSchema = z.object({
   adopterName: z.string().min(1, "Imię i nazwisko adoptującego jest wymagane"),
   adopterAddress: z.string().min(1, "Adres jest wymagany"),
   adopterPhone: z.string().min(1, "Telefon jest wymagany"),
-  adopterEmail: z.string().min(1, "Email jest wymagany").email("Niepoprawny format email"),
+  adopterEmail: z
+    .string()
+    .email('Niepoprawny format email')
+    .optional()
+    .or(z.literal('')),
   adoptionNotes: z.string().optional(),
 });
 
@@ -93,5 +97,26 @@ export async function PUT(request: Request, { params }: Params) {
     }
     console.error(`Failed to update adoption for animal ${animalId}:`, error);
     return NextResponse.json({ error: 'Failed to update adoption' }, { status: 500 });
+  }
+}
+
+// DELETE: Remove adoption record
+export async function DELETE(request: Request, { params }: Params) {
+  const animalId = parseInt(params.id, 10);
+  if (isNaN(animalId)) {
+    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+  }
+
+  try {
+    // Delete the adoption record
+    await prisma.adoption.delete({
+      where: { animalId },
+    });
+
+    return NextResponse.json({ message: 'Adoption record deleted successfully' });
+
+  } catch (error) {
+    console.error(`Failed to delete adoption for animal ${animalId}:`, error);
+    return NextResponse.json({ error: 'Failed to delete adoption' }, { status: 500 });
   }
 }

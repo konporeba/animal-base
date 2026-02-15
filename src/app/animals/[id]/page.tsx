@@ -7,6 +7,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FilePlus2, Trash2, Bookmark, FileDown, X } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
+import { Location, UserProfile } from '@/types';
+import { locationTypeOptions } from '@/types/enums';
+import { calculateAge, monthInputToDate, dateToMonthInput } from '@/lib/age';
+import Navigation from '@/components/Navigation';
 
 // Expanded types to include relations
 type Photo = { id: number; url: string; key: string };
@@ -23,7 +27,8 @@ type Adoption = {
 type AnimalData = {
   name: string;
   species: 'DOG' | 'CAT';
-  age: string;
+  age: string; // Legacy field
+  estimatedBirthDate?: string | null; // ISO date string
   gender: 'MALE' | 'FEMALE';
   color: string;
   distinguishingFeatures: string;
@@ -33,6 +38,8 @@ type AnimalData = {
   locationFound: string;
   origin: 'FOUND' | 'INTERVENTION' | 'VET' | 'RETURN';
   status: 'ADOPTION' | 'FOSTER_HOME' | 'FOUNDATION' | 'VETERINARY_CLINIC';
+  currentLocationId: number | null;
+  currentLocation?: Location | null;
   notes: string | null;
   photos: Photo[];
   documents: Document[];
@@ -75,16 +82,18 @@ export default function AnimalDetailsPage() {
   const { id } = params;
 
   const [animal, setAnimal] = useState<AnimalData | null>(null);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [formData, setFormData] = useState<
     Partial<Omit<AnimalData, 'photos' | 'documents' | 'adoption'>>
   >({});
+  const [estimatedBirthMonth, setEstimatedBirthMonth] = useState<string>(''); // Format: YYYY-MM
   const [adoptionForm, setAdoptionForm] = useState(emptyAdoptionForm);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isAdoptionSaving, setIsAdoptionSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [adoptionError, setAdoptionError] = useState<string | null>(null);
+  const [isAdoptionLocation, setIsAdoptionLocation] = useState(false);
   const [photoUploadStatus, setPhotoUploadStatus] = useState<string | null>(
     null,
   );
@@ -97,6 +106,32 @@ export default function AnimalDetailsPage() {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
 
+  // Fetch locations and user profile
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Fetch user profile
+        const profileRes = await authorizedFetch('/api/user/profile');
+        if (profileRes.ok) {
+          const profileData: UserProfile = await profileRes.json();
+          setUserProfile(profileData);
+          // Cache user role to prevent navigation flash
+          localStorage.setItem('userRole', profileData.role);
+        }
+
+        // Fetch locations
+        const res = await authorizedFetch('/api/locations');
+        if (!res.ok) throw new Error('Nie udało się pobrać lokalizacji');
+        const data: Location[] = await res.json();
+        setLocations(data);
+      } catch (err) {
+        console.error('Error fetching data:', err);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   const fetchAnimal = useCallback(async () => {
     if (!id) return;
     try {
@@ -106,6 +141,20 @@ export default function AnimalDetailsPage() {
       setAnimal(data);
       const { photos, documents, adoption, ...mainData } = data;
       setFormData(mainData);
+
+      // Initialize birth month if available
+      if (data.estimatedBirthDate) {
+        setEstimatedBirthMonth(dateToMonthInput(data.estimatedBirthDate));
+      }
+
+      // Check if current location is ADOPTION type
+      if (data.currentLocation?.type === 'ADOPTION') {
+        setIsAdoptionLocation(true);
+      } else if (data.status === 'ADOPTION' && !data.currentLocation) {
+        // If animal is adopted but has no location, mark it for adoption location
+        setIsAdoptionLocation(true);
+      }
+
       if (adoption) {
         setAdoptionForm({
           adopterName: adoption.adopterName || '',
@@ -128,6 +177,17 @@ export default function AnimalDetailsPage() {
     setIsLoading(true);
     fetchAnimal();
   }, [fetchAnimal]);
+
+  // Auto-assign ADOPTION location for animals with ADOPTION status
+  useEffect(() => {
+    if (animal && locations.length > 0 && animal.status === 'ADOPTION' && !animal.currentLocationId) {
+      const adoptionLocation = locations.find(loc => loc.type === 'ADOPTION');
+      if (adoptionLocation) {
+        setFormData(prev => ({ ...prev, currentLocationId: adoptionLocation.id }));
+        setIsAdoptionLocation(true);
+      }
+    }
+  }, [animal, locations]);
 
   const handleFileUpload = async (
     file: File,
@@ -207,12 +267,52 @@ export default function AnimalDetailsPage() {
     setIsSaving(true);
     setError(null);
 
+    // Validate adoption fields if ADOPTION location is selected
+    if (isAdoptionLocation) {
+      if (!adoptionForm.adopterName || !adoptionForm.adopterPhone || !adoptionForm.adopterAddress) {
+        setError('Wypełnij wszystkie wymagane pola adopcyjne (Imię i nazwisko, Telefon, Adres)');
+        setIsSaving(false);
+        return;
+      }
+    }
+
     try {
+      // Convert month input to Date object
+      const estimatedBirthDate = estimatedBirthMonth
+        ? monthInputToDate(estimatedBirthMonth)
+        : null;
+
+      // Update animal data
       const res = await authorizedFetch(`/api/animals/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          estimatedBirthDate,
+        }),
       });
       if (!res.ok) throw new Error('Aktualizacja nie powiodła się');
+
+      // If ADOPTION location is selected, save adoption data
+      if (isAdoptionLocation) {
+        const method = animal?.adoption ? 'PUT' : 'POST';
+        const adoptionRes = await authorizedFetch(`/api/animals/${id}/adopt`, {
+          method,
+          body: JSON.stringify(adoptionForm),
+        });
+        if (!adoptionRes.ok) {
+          const data = await adoptionRes.json();
+          throw new Error(data.error || 'Nie udało się zapisać danych adopcyjnych');
+        }
+      } else if (!isAdoptionLocation && animal?.adoption) {
+        // If moving away from ADOPTION, delete the adoption record
+        const deleteRes = await authorizedFetch(`/api/animals/${id}/adopt`, {
+          method: 'DELETE',
+        });
+        if (!deleteRes.ok) {
+          console.warn('Failed to delete adoption record, but continuing...');
+        }
+      }
+
       router.push('/dashboard');
     } catch (err: any) {
       setError(err.message);
@@ -249,27 +349,26 @@ export default function AnimalDetailsPage() {
     setAdoptionForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleAdoptionSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsAdoptionSaving(true);
-    setAdoptionError(null);
+  const handleLocationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const locationId = parseInt(e.target.value);
+    const selectedLocation = locations.find(loc => loc.id === locationId);
+    const isNewLocationAdoption = selectedLocation?.type === 'ADOPTION';
 
-    try {
-      const method = animal?.adoption ? 'PUT' : 'POST';
-      const res = await authorizedFetch(`/api/animals/${id}/adopt`, {
-        method,
-        body: JSON.stringify(adoptionForm),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Nie udało się zapisać adopcji');
+    // Check if we're moving FROM adoption TO non-adoption location
+    if (isAdoptionLocation && !isNewLocationAdoption && animal?.adoption) {
+      const confirmed = window.confirm(
+        'Zmiana lokalizacji z "Adoptowany" spowoduje usunięcie danych adopcyjnych. Czy chcesz kontynuować?'
+      );
+
+      if (!confirmed) {
+        // Revert the change - keep the current location
+        e.target.value = String(formData.currentLocationId || 0);
+        return;
       }
-      await fetchAnimal();
-    } catch (err: any) {
-      setAdoptionError(err.message);
-    } finally {
-      setIsAdoptionSaving(false);
     }
+
+    setFormData(prev => ({ ...prev, currentLocationId: locationId }));
+    setIsAdoptionLocation(isNewLocationAdoption);
   };
 
   const handlePhotoDelete = async (photoId: number) => {
@@ -338,7 +437,7 @@ export default function AnimalDetailsPage() {
     const rows = [
       ['Imię', animal.name],
       ['Gatunek', findLabel(speciesOptions, animal.species)],
-      ['Wiek', animal.age],
+      ['Wiek', animal.estimatedBirthDate ? calculateAge(animal.estimatedBirthDate) : animal.age],
       ['Płeć', findLabel(genderOptions, animal.gender)],
       ['Maść', animal.color],
       ['Nr czipa / tatuażu', animal.chipNumber || '—'],
@@ -562,18 +661,11 @@ export default function AnimalDetailsPage() {
     return <div className='text-center py-10'>Nie znaleziono zwierzęcia.</div>;
 
   return (
-    <div className='page-shell p-4 sm:p-6 lg:p-8'>
-      <div className='max-w-5xl mx-auto animate-fade-up'>
-        <header className='flex justify-between items-center mb-6'>
+    <div className='page-shell'>
+      <Navigation userProfile={userProfile} />
+      <div className='max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 animate-fade-up'>
+        <header className='mb-6'>
           <h1 className='text-2xl font-semibold'>{animal.name}</h1>
-          <Link
-            href='/dashboard'
-            className='btn-outline text-sm inline-flex items-center gap-2'
-          >
-            <span aria-hidden='true'>&larr;</span>
-            <span className='sm:hidden'>Wróć</span>
-            <span className='hidden sm:inline'>Wróć do listy</span>
-          </Link>
         </header>
 
         {/* Photos Section */}
@@ -681,101 +773,6 @@ export default function AnimalDetailsPage() {
           )}
         </div>
 
-        {/* Adoption Section */}
-        <form onSubmit={handleAdoptionSubmit} className='panel p-8 mb-6'>
-          <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4'>
-            <div>
-              <h2 className='text-lg font-semibold'>Dane adopcyjne</h2>
-              <span className='text-sm muted sm:hidden'>
-                Status zwierzęcia:{' '}
-                {statusOptions.find((s) => s.value === animal.status)?.label}
-              </span>
-            </div>
-            <span className='text-sm muted hidden sm:inline'>
-              Status zwierzęcia:{' '}
-              {statusOptions.find((s) => s.value === animal.status)?.label}
-            </span>
-          </div>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            <div>
-              <label className='block text-sm font-medium muted'>
-                Imię i nazwisko adoptującego *
-              </label>
-              <input
-                type='text'
-                name='adopterName'
-                value={adoptionForm.adopterName}
-                onChange={handleAdoptionChange}
-                required
-                className='mt-1 input-field'
-              />
-            </div>
-            <div>
-              <label className='block text-sm font-medium muted'>
-                Telefon *
-              </label>
-              <input
-                type='text'
-                name='adopterPhone'
-                value={adoptionForm.adopterPhone}
-                onChange={handleAdoptionChange}
-                required
-                className='mt-1 input-field'
-              />
-            </div>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium muted'>Adres *</label>
-              <input
-                type='text'
-                name='adopterAddress'
-                value={adoptionForm.adopterAddress}
-                onChange={handleAdoptionChange}
-                required
-                className='mt-1 input-field'
-              />
-            </div>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium muted'>Email *</label>
-              <input
-                type='email'
-                name='adopterEmail'
-                value={adoptionForm.adopterEmail}
-                onChange={handleAdoptionChange}
-                required
-                className='mt-1 input-field'
-              />
-            </div>
-            <div className='md:col-span-2'>
-              <label className='block text-sm font-medium muted'>
-                Notatki adopcyjne
-              </label>
-              <textarea
-                name='adoptionNotes'
-                value={adoptionForm.adoptionNotes}
-                onChange={handleAdoptionChange}
-                rows={3}
-                className='mt-1 input-field'
-              ></textarea>
-            </div>
-          </div>
-          {adoptionError && (
-            <p className='mt-4 text-sm text-red-600'>{adoptionError}</p>
-          )}
-          <div className='flex justify-end pt-4'>
-            <button
-              type='submit'
-              disabled={isAdoptionSaving}
-              className='btn-primary text-sm disabled:opacity-60 disabled:cursor-not-allowed'
-            >
-              {isAdoptionSaving
-                ? 'Zapisywanie...'
-                : animal.adoption
-                  ? 'Aktualizuj dane adopcji'
-                  : 'Zarejestruj adopcję'}
-            </button>
-          </div>
-        </form>
-
         {/* Edit Form Section */}
         <form onSubmit={handleSubmit} className='panel p-8'>
           <h2 className='text-lg font-semibold mb-6'>Dane podstawowe</h2>
@@ -809,15 +806,21 @@ export default function AnimalDetailsPage() {
               </select>
             </div>
             <div>
-              <label className='block text-sm font-medium muted'>Wiek *</label>
+              <label className='block text-sm font-medium muted'>
+                Szacowana data urodzenia (miesiąc i rok) *
+              </label>
               <input
-                type='text'
-                name='age'
-                value={formData.age || ''}
-                onChange={handleChange}
+                type='month'
+                name='estimatedBirthMonth'
+                value={estimatedBirthMonth}
+                onChange={(e) => setEstimatedBirthMonth(e.target.value)}
+                max={new Date().toISOString().slice(0, 7)}
                 required
                 className='mt-1 input-field'
               />
+              <p className='mt-1 text-xs muted'>
+                Wybierz miesiąc i rok urodzenia. Wiek zostanie obliczony automatycznie.
+              </p>
             </div>
             <div>
               <label className='block text-sm font-medium muted'>Płeć *</label>
@@ -887,23 +890,6 @@ export default function AnimalDetailsPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className='block text-sm font-medium muted'>
-                Status *
-              </label>
-              <select
-                name='status'
-                value={formData.status || 'FOUNDATION'}
-                onChange={handleChange}
-                className='mt-1 input-field input-select'
-              >
-                {statusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div className='flex items-center pt-6'>
               <input
                 id='sterilized'
@@ -957,6 +943,101 @@ export default function AnimalDetailsPage() {
                 className='mt-1 input-field'
               ></textarea>
             </div>
+
+            {/* Location field - moved to bottom */}
+            <div className='md:col-span-2'>
+              <label className='block text-sm font-medium muted'>
+                Obecna lokalizacja *
+              </label>
+              <select
+                name='currentLocationId'
+                value={formData.currentLocationId || 0}
+                onChange={handleLocationChange}
+                className='mt-1 input-field input-select'
+                required
+              >
+                <option value={0}>Wybierz lokalizację</option>
+                {locations
+                  .filter(loc => loc.isActive)
+                  .map((loc) => {
+                    const locType = locationTypeOptions.find(t => t.value === loc.type);
+                    return (
+                      <option key={loc.id} value={loc.id}>
+                        {loc.name} [{locType?.abbr}]
+                      </option>
+                    );
+                  })
+                }
+              </select>
+            </div>
+
+            {/* Adoption fields - shown only when ADOPTION location is selected */}
+            {isAdoptionLocation && (
+              <>
+                <div className='md:col-span-2 pt-8 mt-8 border-t border-[rgba(17,45,78,0.12)]'>
+                  <h2 className='text-lg font-semibold mb-6'>Dane adopcyjne</h2>
+                </div>
+                <div>
+                  <label className='block text-sm font-medium muted'>
+                    Imię i nazwisko adoptującego *
+                  </label>
+                  <input
+                    type='text'
+                    name='adopterName'
+                    value={adoptionForm.adopterName}
+                    onChange={handleAdoptionChange}
+                    required={isAdoptionLocation}
+                    className='mt-1 input-field'
+                  />
+                </div>
+                <div>
+                  <label className='block text-sm font-medium muted'>
+                    Telefon *
+                  </label>
+                  <input
+                    type='text'
+                    name='adopterPhone'
+                    value={adoptionForm.adopterPhone}
+                    onChange={handleAdoptionChange}
+                    required={isAdoptionLocation}
+                    className='mt-1 input-field'
+                  />
+                </div>
+                <div className='md:col-span-2'>
+                  <label className='block text-sm font-medium muted'>Adres *</label>
+                  <input
+                    type='text'
+                    name='adopterAddress'
+                    value={adoptionForm.adopterAddress}
+                    onChange={handleAdoptionChange}
+                    required={isAdoptionLocation}
+                    className='mt-1 input-field'
+                  />
+                </div>
+                <div className='md:col-span-2'>
+                  <label className='block text-sm font-medium muted'>Email</label>
+                  <input
+                    type='email'
+                    name='adopterEmail'
+                    value={adoptionForm.adopterEmail}
+                    onChange={handleAdoptionChange}
+                    className='mt-1 input-field'
+                  />
+                </div>
+                <div className='md:col-span-2'>
+                  <label className='block text-sm font-medium muted'>
+                    Notatki adopcyjne
+                  </label>
+                  <textarea
+                    name='adoptionNotes'
+                    value={adoptionForm.adoptionNotes}
+                    onChange={handleAdoptionChange}
+                    rows={3}
+                    className='mt-1 input-field'
+                  ></textarea>
+                </div>
+              </>
+            )}
           </div>
 
           {error && <p className='mt-4 text-sm text-red-600'>{error}</p>}
