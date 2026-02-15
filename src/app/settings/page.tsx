@@ -248,7 +248,7 @@ export default function SettingsPage() {
             </div>
           ) : (
             <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-md text-sm">
-              Nie masz przypisanych lokalizacji. Domyślnie widzisz wszystkie zwierzęta.
+              Nie masz przypisanych lokalizacji. Dodaj lokalizacje, aby zobaczyć określone zwierzęta.
             </div>
           )}
 
