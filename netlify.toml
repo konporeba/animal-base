@@ -11,12 +11,7 @@
   NODE_VERSION = "18"
   NPM_FLAGS = "--legacy-peer-deps"
 
-# Redirect all server requests to Next.js
-[[redirects]]
-  from = "/*"
-  to = "/.netlify/functions/___netlify-handler"
-  status = 200
-
+# Security headers
 [[headers]]
   for = "/*"
   [headers.values]
