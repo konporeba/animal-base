@@ -72,13 +72,12 @@ export async function GET() {
           createdAt: { gte: startOfWindow },
         },
       }),
-      // Count animals in ADOPTION type locations
+      // Count animals with active adoptions (animals that have Adoption records)
       prisma.$queryRaw<{ count: bigint }[]>`
-        SELECT COUNT(a.id)::bigint AS count
+        SELECT COUNT(DISTINCT a.id)::bigint AS count
         FROM "Animal" a
-        JOIN "Location" l ON a."currentLocationId" = l.id
-        WHERE l.type = 'ADOPTION'
-          AND a."createdAt" >= ${startOfWindow}
+        JOIN "Adoption" ad ON a.id = ad."animalId"
+        WHERE a."createdAt" >= ${startOfWindow}
       `,
       prisma.animal.count({
         where: {
@@ -94,14 +93,12 @@ export async function GET() {
         GROUP BY 1
         ORDER BY 1
       `,
-      // Count adoptions (animals in ADOPTION type locations) by month
+      // Count adoptions (Adoption records created) by month
       prisma.$queryRaw<MonthlyRow[]>`
-        SELECT date_trunc('month', a."createdAt") AS month,
+        SELECT date_trunc('month', ad."createdAt") AS month,
                COUNT(*)::int AS count
-        FROM "Animal" a
-        JOIN "Location" l ON a."currentLocationId" = l.id
-        WHERE a."createdAt" >= ${startOfWindow}
-          AND l.type = 'ADOPTION'
+        FROM "Adoption" ad
+        WHERE ad."createdAt" >= ${startOfWindow}
         GROUP BY 1
         ORDER BY 1
       `,
