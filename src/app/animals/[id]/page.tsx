@@ -819,7 +819,7 @@ export default function AnimalDetailsPage() {
                 className='mt-1 input-field'
               />
               <p className='mt-1 text-xs muted'>
-                Wybierz miesiąc i rok urodzenia. Wiek zostanie obliczony automatycznie.
+                Wybierz miesiąc i rok urodzenia.
               </p>
             </div>
             <div>

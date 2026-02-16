@@ -317,7 +317,7 @@ export default function ReportingPage() {
               <section className='space-y-4'>
                 <div className='flex items-center justify-between flex-wrap gap-3'>
                   <h2 className='text-xl font-semibold'>Kluczowe wskaźniki</h2>
-                  <div className='flex flex-col items-end gap-1'>
+                  <div className='flex flex-col items-start sm:items-end gap-1'>
                     <div className='inline-flex items-center gap-2 text-sm muted'>
                       <TrendingUp className='h-4 w-4' aria-hidden='true' />
                       12 ostatnich miesięcy
