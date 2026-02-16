@@ -53,7 +53,7 @@ export default function NewAnimalPage() {
     name: '',
     species: 'DOG',
     age: '', // Legacy field - kept for backward compatibility
-    estimatedBirthMonth: '', // Format: YYYY-MM
+    estimatedBirthMonth: new Date().toISOString().slice(0, 7), // Format: YYYY-MM
     gender: 'MALE',
     color: '',
     distinguishingFeatures: '',
