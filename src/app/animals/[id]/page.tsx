@@ -805,7 +805,7 @@ export default function AnimalDetailsPage() {
                 ))}
               </select>
             </div>
-            <div className='overflow-hidden'>
+            <div>
               <label className='block text-sm font-medium muted'>
                 Szacowana data urodzenia *
               </label>
