@@ -805,9 +805,9 @@ export default function AnimalDetailsPage() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className='overflow-hidden'>
               <label className='block text-sm font-medium muted'>
-                Szacowana data urodzenia (miesiąc i rok) *
+                Szacowana data urodzenia *
               </label>
               <input
                 type='month'
