@@ -66,7 +66,7 @@ export default function Navigation({ userProfile }: NavigationProps) {
             <Link href="/dashboard" className="brand-mark">
               <span className="brand-logo" aria-hidden="true">
                 <Image
-                  src="/animal-base-sygnet-rounded.png"
+                  src="/animal-base-sygnet.png"
                   alt="Logo AnimalBase"
                   width={40}
                   height={40}
