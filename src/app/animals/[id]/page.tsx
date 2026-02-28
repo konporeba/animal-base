@@ -555,18 +555,20 @@ export default function AnimalDetailsPage() {
               white-space: pre-wrap;
             }
             .photos {
-              display: grid;
-              grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+              display: flex;
+              flex-wrap: wrap;
               gap: 12px;
             }
             .photo-card {
+              width: 200px;
+              flex-shrink: 0;
               border-radius: 12px;
               overflow: hidden;
               border: 1px solid rgba(28, 42, 50, 0.12);
             }
             .photo-card img {
-              width: 100%;
-              height: 180px;
+              width: 200px;
+              height: 200px;
               object-fit: cover;
               display: block;
             }
