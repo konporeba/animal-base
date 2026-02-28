@@ -644,8 +644,6 @@ export default function AnimalDetailsPage() {
   };
 
   if (isLoading) return <div className='text-center py-10'>Ładowanie...</div>;
-  if (error && !animal)
-    return <div className='text-center py-10 text-red-600'>Błąd: {error}</div>;
   if (!animal)
     return <div className='text-center py-10'>Nie znaleziono zwierzęcia.</div>;
 
