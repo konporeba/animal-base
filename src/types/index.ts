@@ -10,7 +10,6 @@ export interface Animal {
   id: number;
   name: string;
   species: typeof speciesOptions[number]['value'];
-  age: string; // Legacy field - kept for backward compatibility
   estimatedBirthDate?: string | null; // ISO date string for birth date
   status: typeof statusOptions[number]['value'];
   photos: Photo[];
@@ -18,7 +17,7 @@ export interface Animal {
   currentLocationId?: number | null;
 }
 
-export type LocationType = 'FOUNDATION' | 'SHELTER' | 'FOSTER_HOME' | 'VETERINARY';
+export type LocationType = 'FOUNDATION' | 'SHELTER' | 'FOSTER_HOME' | 'VETERINARY' | 'ADOPTION';
 
 export interface Location {
   id: number;

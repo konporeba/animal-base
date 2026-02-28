@@ -692,6 +692,36 @@
   }
 
 
+  @keyframes toastSlideIn {
+    from {
+      opacity: 0;
+      transform: translateX(calc(100% + 2rem));
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes toastSlideOut {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(calc(100% + 2rem));
+    }
+  }
+
+  .toast-item {
+    animation: toastSlideIn 0.38s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+
+  .toast-item-exit {
+    animation: toastSlideOut 0.28s ease-in both;
+  }
+
   .animate-fade-up {
     animation: fadeUp 0.6s ease both;
   }

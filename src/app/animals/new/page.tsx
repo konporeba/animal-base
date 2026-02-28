@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Bookmark } from 'lucide-react';
 
 import { authorizedFetch } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
 import { Location, UserProfile } from '@/types';
 import { locationTypeOptions } from '@/types/enums';
 import { monthInputToDate } from '@/lib/age';
@@ -69,9 +70,8 @@ export default function NewAnimalPage() {
   const [adoptionForm, setAdoptionForm] = useState(emptyAdoptionForm);
   const [isAdoptionLocation, setIsAdoptionLocation] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -161,8 +161,6 @@ export default function NewAnimalPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setError(null);
-    setUploadStatus(null);
     let createdAnimalId: number | null = null;
 
     // Basic validation
@@ -173,21 +171,22 @@ export default function NewAnimalPage() {
       !formData.color ||
       !formData.healthHistory
     ) {
-      setError(
+      showToast(
         'Pola Imię, Data urodzenia, Maść, Historia zdrowia i Miejsce znalezienia są wymagane.',
+        'error',
       );
       setIsLoading(false);
       return;
     }
     if (selectedPhotos.length < 1) {
-      setError('Dodaj co najmniej jedno zdjęcie.');
+      showToast('Dodaj co najmniej jedno zdjęcie.', 'error');
       setIsLoading(false);
       return;
     }
     // Validate adoption fields if ADOPTION location is selected
     if (isAdoptionLocation) {
       if (!adoptionForm.adopterName || !adoptionForm.adopterPhone || !adoptionForm.adopterAddress) {
-        setError('Wypełnij wszystkie wymagane pola adopcyjne (Imię i nazwisko, Telefon, Adres)');
+        showToast('Wypełnij wszystkie wymagane pola adopcyjne (Imię i nazwisko, Telefon, Adres)', 'error');
         setIsLoading(false);
         return;
       }
@@ -223,7 +222,7 @@ export default function NewAnimalPage() {
       createdAnimalId = animalId;
 
       for (const file of selectedPhotos) {
-        setUploadStatus(`Wysyłanie zdjęcia: ${file.name}`);
+        showToast(`Wysyłanie zdjęcia: ${file.name}`, 'info');
 
         const urlRes = await authorizedFetch(
           `/api/animals/${animalId}/upload-url`,
@@ -270,7 +269,7 @@ export default function NewAnimalPage() {
 
       router.push(`/animals/${animalId}`);
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
       if (createdAnimalId) {
         try {
           await authorizedFetch(`/api/animals/${createdAnimalId}`, {
@@ -282,7 +281,6 @@ export default function NewAnimalPage() {
       }
     } finally {
       setIsLoading(false);
-      setUploadStatus(null);
     }
   };
 
@@ -604,13 +602,6 @@ export default function NewAnimalPage() {
               </>
             )}
           </div>
-
-          {uploadStatus && (
-            <p className='text-sm text-[var(--color-primary)]'>
-              {uploadStatus}
-            </p>
-          )}
-          {error && <p className='text-sm text-red-600'>{error}</p>}
 
           <div className='flex justify-end pt-4'>
             <div className='flex items-center gap-3'>

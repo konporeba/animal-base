@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  UserPlus,
 } from 'lucide-react';
 
 const features = [
@@ -111,13 +110,6 @@ export default function HomePage() {
             >
               <LogIn className='h-4 w-4' aria-hidden='true' />
               Zaloguj się
-            </Link>
-            <Link
-              href='/register'
-              className='btn-outline btn-compact inline-flex items-center text-sm gap-2 w-full sm:w-auto justify-center'
-            >
-              <UserPlus className='h-4 w-4' aria-hidden='true' />
-              Załóż konto
             </Link>
           </div>
         </div>

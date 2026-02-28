@@ -44,7 +44,7 @@ export default function Navigation({ userProfile }: NavigationProps) {
 
     // Add admin-only navigation
     if (isAdmin) {
-      items.push({ href: '/locations', label: 'Lokalizacje', icon: MapPin });
+      items.push({ href: '/locations', label: 'Konfiguracja', icon: MapPin });
     }
 
     return items;

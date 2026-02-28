@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { RotateCcw, Settings, X, Search, Grid3x3, List, Eye, SlidersHorizontal, Plus } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { calculateAge } from '@/lib/age';
 import { Animal, Location, UserProfile } from '@/types';
@@ -26,8 +27,8 @@ export default function DashboardPage() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { showToast } = useToast();
 
   const [filters, setFilters] = useState<Filters>({
     status: '',
@@ -61,11 +62,11 @@ export default function DashboardPage() {
       const data = await res.json();
       setAnimals(data);
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [filters, debouncedSearchTerm]);
+  }, [filters, debouncedSearchTerm, showToast]);
 
   const fetchLocations = async () => {
     try {
@@ -300,8 +301,6 @@ export default function DashboardPage() {
             {/* Animals List */}
             {isLoading ? (
               <div className='text-center py-10'>Ładowanie...</div>
-            ) : error ? (
-              <div className='text-center py-10 text-red-600'>Błąd: {error}</div>
             ) : (
               <div>
                 {animals.length === 0 ? (

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FilePlus2, Trash2, Bookmark, FileDown, X } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
 import { Location, UserProfile } from '@/types';
 import { locationTypeOptions } from '@/types/enums';
 import { calculateAge, monthInputToDate, dateToMonthInput } from '@/lib/age';
@@ -92,12 +93,8 @@ export default function AnimalDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isAdoptionLocation, setIsAdoptionLocation] = useState(false);
-  const [photoUploadStatus, setPhotoUploadStatus] = useState<string | null>(
-    null,
-  );
-  const [docUploadStatus, setDocUploadStatus] = useState<string | null>(null);
+  const { showToast } = useToast();
   const [deletingPhotoId, setDeletingPhotoId] = useState<number | null>(null);
   const [deletingDocumentId, setDeletingDocumentId] = useState<number | null>(
     null,
@@ -167,11 +164,11 @@ export default function AnimalDetailsPage() {
         setAdoptionForm(emptyAdoptionForm);
       }
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, showToast]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -194,9 +191,7 @@ export default function AnimalDetailsPage() {
     uploadType: 'photo' | 'document',
   ) => {
     if (!id) return;
-    const setStatus =
-      uploadType === 'photo' ? setPhotoUploadStatus : setDocUploadStatus;
-    setStatus('Przygotowywanie do wysłania...');
+    showToast(uploadType === 'photo' ? 'Wysyłanie zdjęcia...' : 'Wysyłanie dokumentu...', 'info');
     try {
       // 1. Get presigned URL from the server
       const res = await authorizedFetch(`/api/animals/${id}/upload-url`, {
@@ -218,7 +213,6 @@ export default function AnimalDetailsPage() {
       const { uploadUrl } = await res.json();
 
       // 2. Upload file directly to S3 (this is a public URL, so no auth needed)
-      setStatus('Wysyłanie pliku...');
       const uploadRes = await fetch(uploadUrl, {
         method: 'PUT',
         body: file,
@@ -229,11 +223,11 @@ export default function AnimalDetailsPage() {
         throw new Error('Wysyłanie pliku do chmury nie powiodło się.');
       }
 
-      setStatus('Plik wysłany pomyślnie!');
+      showToast('Plik wysłany pomyślnie!', 'success');
       // Refresh data to show new file
       await fetchAnimal();
     } catch (err: any) {
-      setStatus(`Błąd: ${err.message}`);
+      showToast(err.message, 'error');
     }
   };
 
@@ -265,12 +259,11 @@ export default function AnimalDetailsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setError(null);
 
     // Validate adoption fields if ADOPTION location is selected
     if (isAdoptionLocation) {
       if (!adoptionForm.adopterName || !adoptionForm.adopterPhone || !adoptionForm.adopterAddress) {
-        setError('Wypełnij wszystkie wymagane pola adopcyjne (Imię i nazwisko, Telefon, Adres)');
+        showToast('Wypełnij wszystkie wymagane pola adopcyjne (Imię i nazwisko, Telefon, Adres)', 'error');
         setIsSaving(false);
         return;
       }
@@ -315,7 +308,7 @@ export default function AnimalDetailsPage() {
 
       router.push('/dashboard');
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -335,7 +328,7 @@ export default function AnimalDetailsPage() {
         if (!res.ok) throw new Error('Usunięcie nie powiodło się');
         router.push('/dashboard');
       } catch (err: any) {
-        setError(err.message);
+        showToast(err.message, 'error');
       } finally {
         setIsDeleting(false);
       }
@@ -373,7 +366,6 @@ export default function AnimalDetailsPage() {
 
   const handlePhotoDelete = async (photoId: number) => {
     setDeletingPhotoId(photoId);
-    setPhotoUploadStatus('Usuwanie zdjęcia...');
     try {
       const res = await authorizedFetch(`/api/photos/${photoId}`, {
         method: 'DELETE',
@@ -383,9 +375,8 @@ export default function AnimalDetailsPage() {
         throw new Error(data.error || 'Nie udało się usunąć zdjęcia.');
       }
       await fetchAnimal();
-      setPhotoUploadStatus(null);
     } catch (err: any) {
-      setPhotoUploadStatus(`Błąd: ${err.message}`);
+      showToast(err.message, 'error');
     } finally {
       setDeletingPhotoId(null);
     }
@@ -393,7 +384,6 @@ export default function AnimalDetailsPage() {
 
   const handleDocumentDelete = async (documentId: number) => {
     setDeletingDocumentId(documentId);
-    setDocUploadStatus('Usuwanie dokumentu...');
     try {
       const res = await authorizedFetch(`/api/documents/${documentId}`, {
         method: 'DELETE',
@@ -403,9 +393,8 @@ export default function AnimalDetailsPage() {
         throw new Error(data.error || 'Nie udało się usunąć dokumentu.');
       }
       await fetchAnimal();
-      setDocUploadStatus(null);
     } catch (err: any) {
-      setDocUploadStatus(`Błąd: ${err.message}`);
+      showToast(err.message, 'error');
     } finally {
       setDeletingDocumentId(null);
     }
@@ -714,9 +703,6 @@ export default function AnimalDetailsPage() {
             accept='image/jpeg,image/png,image/webp'
             className='hidden'
           />
-          {photoUploadStatus && (
-            <p className='text-sm muted mt-2'>{photoUploadStatus}</p>
-          )}
         </div>
 
         {/* Documents Section */}
@@ -768,9 +754,6 @@ export default function AnimalDetailsPage() {
               <p className='text-sm muted'>Brak dokumentów.</p>
             )}
           </ul>
-          {docUploadStatus && (
-            <p className='text-sm muted mt-2'>{docUploadStatus}</p>
-          )}
         </div>
 
         {/* Edit Form Section */}
@@ -1039,8 +1022,6 @@ export default function AnimalDetailsPage() {
               </>
             )}
           </div>
-
-          {error && <p className='mt-4 text-sm text-red-600'>{error}</p>}
 
           <div className='flex justify-between items-center pt-8 mt-8 border-t border-[rgba(17,45,78,0.12)]'>
             <button

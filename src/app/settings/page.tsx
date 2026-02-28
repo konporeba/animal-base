@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, X, MapPin } from 'lucide-react';
+import { Save, X, KeyRound } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
 import { Location, UserProfile } from '@/types';
 import { locationTypeOptions } from '@/types/enums';
 import Navigation from '@/components/Navigation';
@@ -14,14 +15,20 @@ export default function SettingsPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const router = useRouter();
+  const { showToast } = useToast();
 
   const [profileData, setProfileData] = useState({
     name: '',
     email: '',
   });
+
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');
@@ -46,7 +53,7 @@ export default function SettingsPage() {
       // Cache user role to prevent navigation flash
       localStorage.setItem('userRole', data.role);
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsLoading(false);
     }
@@ -66,8 +73,6 @@ export default function SettingsPage() {
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setError(null);
-    setSuccess(null);
 
     try {
       const res = await authorizedFetch('/api/user/profile', {
@@ -83,18 +88,15 @@ export default function SettingsPage() {
 
       const updatedProfile: UserProfile = await res.json();
       setProfile(updatedProfile);
-      setSuccess('Profil został zaktualizowany');
+      showToast('Profil został zaktualizowany', 'success');
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleAddLocation = async (locationId: number) => {
-    setError(null);
-    setSuccess(null);
-
     try {
       const res = await authorizedFetch('/api/user/locations', {
         method: 'POST',
@@ -108,16 +110,13 @@ export default function SettingsPage() {
       }
 
       await fetchProfile();
-      setSuccess('Lokalizacja została dodana');
+      showToast('Lokalizacja została dodana', 'success');
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     }
   };
 
   const handleRemoveLocation = async (locationId: number) => {
-    setError(null);
-    setSuccess(null);
-
     try {
       const res = await authorizedFetch('/api/user/locations', {
         method: 'DELETE',
@@ -131,15 +130,44 @@ export default function SettingsPage() {
       }
 
       await fetchProfile();
-      setSuccess('Lokalizacja została usunięta');
+      showToast('Lokalizacja została usunięta', 'success');
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     }
   };
 
   const getLocationDisplay = (type: string) => {
     const option = locationTypeOptions.find((opt) => opt.value === type);
     return option ? `[${option.abbr}] ${option.label}` : type;
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      showToast('Nowe hasła nie są identyczne', 'error');
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      const res = await authorizedFetch('/api/user/password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: passwordData.currentPassword,
+          newPassword: passwordData.newPassword,
+        }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Nie udało się zmienić hasła');
+      }
+      showToast('Hasło zostało zmienione', 'success');
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   const unassignedLocations = allLocations.filter(
@@ -158,17 +186,6 @@ export default function SettingsPage() {
     <div className="page-shell">
       <Navigation userProfile={profile} />
       <main className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8 animate-fade-up">
-        {error && (
-          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md text-red-700">
-            {error}
-          </div>
-        )}
-        {success && (
-          <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md text-green-700">
-            {success}
-          </div>
-        )}
-
         {/* Profile Information Section */}
         <div className="panel p-6 mb-6">
           <h2 className="text-xl font-semibold mb-4">Informacje o profilu</h2>
@@ -211,6 +228,67 @@ export default function SettingsPage() {
               >
                 <Save className="h-4 w-4" />
                 {isSaving ? 'Zapisywanie...' : 'Zapisz zmiany'}
+              </button>
+            </div>
+          </form>
+
+          <hr className="my-6 border-gray-200" />
+
+          <h2 className="text-xl font-semibold mb-4">Zmień hasło</h2>
+          <form onSubmit={handleChangePassword}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium muted mb-1">
+                  Aktualne hasło
+                </label>
+                <input
+                  type="password"
+                  value={passwordData.currentPassword}
+                  onChange={(e) =>
+                    setPasswordData({ ...passwordData, currentPassword: e.target.value })
+                  }
+                  className="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium muted mb-1">
+                  Nowe hasło
+                </label>
+                <input
+                  type="password"
+                  value={passwordData.newPassword}
+                  onChange={(e) =>
+                    setPasswordData({ ...passwordData, newPassword: e.target.value })
+                  }
+                  className="input-field"
+                  minLength={6}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium muted mb-1">
+                  Powtórz nowe hasło
+                </label>
+                <input
+                  type="password"
+                  value={passwordData.confirmPassword}
+                  onChange={(e) =>
+                    setPasswordData({ ...passwordData, confirmPassword: e.target.value })
+                  }
+                  className="input-field"
+                  required
+                />
+              </div>
+            </div>
+            <div className="mt-4">
+              <button
+                type="submit"
+                disabled={isChangingPassword}
+                className="btn-outline inline-flex items-center gap-2"
+              >
+                <KeyRound className="h-4 w-4" />
+                {isChangingPassword ? 'Zapisywanie...' : 'Zmień hasło'}
               </button>
             </div>
           </form>

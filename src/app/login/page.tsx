@@ -4,19 +4,19 @@
 import { useState, type SVGProps } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useToast } from '@/context/ToastContext';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    setError('');
 
     try {
       const res = await fetch('/api/auth/login', {
@@ -38,7 +38,7 @@ export default function LoginPage() {
 
       router.push('/dashboard'); // Redirect to dashboard on successful login
     } catch (err: any) {
-      setError(err.message);
+      showToast(err.message, 'error');
     } finally {
       setIsLoading(false);
     }
@@ -99,7 +99,6 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
-          {error && <p className='text-sm text-red-600'>{error}</p>}
           <div>
             <button
               type='submit'
@@ -110,12 +109,6 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
-        <p className='text-sm text-center muted'>
-          Nie masz konta?{' '}
-          <Link href='/register' className='btn-ghost'>
-            Zarejestruj się
-          </Link>
-        </p>
       </div>
     </div>
   );

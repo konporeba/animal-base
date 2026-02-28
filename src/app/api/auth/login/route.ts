@@ -37,6 +37,14 @@ export async function POST(request: Request) {
       );
     }
 
+    // Check if account is active
+    if (!user.isActive) {
+      return NextResponse.json(
+        { error: 'Konto jest nieaktywne. Skontaktuj się z administratorem.' },
+        { status: 401 }
+      );
+    }
+
     // Create a JWT
     const token = jwt.sign(
       { userId: user.id, email: user.email },

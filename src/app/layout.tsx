@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from 'next';
 import { Fraunces, Manrope, Montserrat } from 'next/font/google';
 import './globals.css';
+import { ToastProvider } from '@/context/ToastContext';
 
 const manrope = Manrope({
   subsets: ['latin'],
@@ -39,7 +40,7 @@ export default function RootLayout({
       <body
         className={`${manrope.variable} ${fraunces.variable} ${montserrat.variable} antialiased`}
       >
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );
