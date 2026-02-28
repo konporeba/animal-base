@@ -15,12 +15,12 @@ export async function DELETE(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const id = parseInt(params.id, 10);
   if (isNaN(id)) {
-    return NextResponse.json({ error: 'Invalid photo ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zdjęcia' }, { status: 400 });
   }
 
   if (!S3_BUCKET_NAME) {
     return NextResponse.json(
-      { error: 'S3 bucket not configured' },
+      { error: 'Błąd konfiguracji serwera' },
       { status: 500 },
     );
   }
@@ -28,7 +28,7 @@ export async function DELETE(request: Request, { params }: Params) {
   try {
     const photo = await prisma.photo.findUnique({ where: { id } });
     if (!photo) {
-      return NextResponse.json({ error: 'Photo not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Nie znaleziono zdjęcia' }, { status: 404 });
     }
 
     // Remove object from S3 (DeleteObject is idempotent)
@@ -46,7 +46,7 @@ export async function DELETE(request: Request, { params }: Params) {
   } catch (error) {
     console.error(`Failed to delete photo ${id}:`, error);
     return NextResponse.json(
-      { error: 'Failed to delete photo' },
+      { error: 'Nie można usunąć zdjęcia' },
       { status: 500 },
     );
   }

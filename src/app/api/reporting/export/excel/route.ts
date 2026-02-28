@@ -105,7 +105,7 @@ export async function GET() {
   } catch (error) {
     console.error('Failed to generate Excel report:', error);
     return NextResponse.json(
-      { error: 'Failed to generate Excel report' },
+      { error: 'Błąd generowania raportu' },
       { status: 500 }
     );
   }

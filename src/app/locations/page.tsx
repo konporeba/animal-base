@@ -682,13 +682,6 @@ export default function KonfiguracjaPage() {
                                   {u.role === 'ADMIN' ? 'Zdegraduj' : 'Awansuj'}
                                 </button>
                                 <button
-                                  onClick={() => handleToggleActive(u.id, u.isActive)}
-                                  disabled={isSelf(u.id)}
-                                  className={`text-xs font-medium disabled:opacity-30 disabled:cursor-not-allowed ${u.isActive ? 'text-yellow-600 hover:text-yellow-800' : 'text-green-600 hover:text-green-800'}`}
-                                >
-                                  {u.isActive ? 'Dezaktywuj' : 'Aktywuj'}
-                                </button>
-                                <button
                                   onClick={() => handleDeleteUser(u.id, u.email)}
                                   disabled={isSelf(u.id)}
                                   className="text-red-600 hover:text-red-900 disabled:opacity-30 disabled:cursor-not-allowed"
@@ -749,16 +742,6 @@ export default function KonfiguracjaPage() {
                               className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
                             >
                               {u.role === 'ADMIN' ? 'Zdegraduj' : 'Awansuj'}
-                            </button>
-                            <button
-                              onClick={() => handleToggleActive(u.id, u.isActive)}
-                              className={`flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium rounded-lg border transition-colors ${
-                                u.isActive
-                                  ? 'text-yellow-700 bg-yellow-50 border-yellow-200 hover:bg-yellow-100'
-                                  : 'text-green-700 bg-green-50 border-green-200 hover:bg-green-100'
-                              }`}
-                            >
-                              {u.isActive ? 'Dezaktywuj' : 'Aktywuj'}
                             </button>
                             <button
                               onClick={() => handleDeleteUser(u.id, u.email)}

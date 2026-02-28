@@ -130,7 +130,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('Failed to fetch animals:', error);
     return NextResponse.json(
-      { error: 'Failed to fetch animals' },
+      { error: 'Błąd pobierania danych' },
       { status: 500 }
     );
   }
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
     }
     console.error('Failed to create animal:', error);
     return NextResponse.json(
-      { error: 'Failed to create animal' },
+      { error: 'Nie można dodać zwierzęcia' },
       { status: 500 }
     );
   }

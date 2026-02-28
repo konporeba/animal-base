@@ -24,14 +24,14 @@ export async function POST(request: Request, { params }: Params) {
   // TODO: Add authentication check (handled by middleware)
   const animalId = parseInt(params.id, 10);
   if (isNaN(animalId)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
     const json = await request.json();
     const data = adoptionSchema.parse(json);
 
-    // Use a transaction to update the animal's status and create the adoption record
+    // Use a transaction to move animal to adoption location and create the adoption record
     const result = await prisma.$transaction(async (tx) => {
       // Check if animal is already adopted
       const existingAdoption = await tx.adoption.findUnique({ where: { animalId } });
@@ -39,10 +39,22 @@ export async function POST(request: Request, { params }: Params) {
         return { conflict: true };
       }
 
-      // Update animal status
+      // Find the ADOPTION type location
+      const adoptionLocation = await tx.location.findFirst({
+        where: { type: 'ADOPTION', isActive: true },
+      });
+
+      if (!adoptionLocation) {
+        throw new Error('Brak aktywnej lokalizacji adopcji');
+      }
+
+      // Move animal to adoption location
       await tx.animal.update({
         where: { id: animalId },
-        data: { status: 'ADOPTION' },
+        data: {
+          currentLocationId: adoptionLocation.id,
+          status: 'ADOPTION', // Keep for backward compatibility
+        },
       });
 
       // Create adoption record
@@ -52,7 +64,7 @@ export async function POST(request: Request, { params }: Params) {
           ...data,
         },
       });
-      
+
       return newAdoption;
     });
 
@@ -67,7 +79,7 @@ export async function POST(request: Request, { params }: Params) {
       return NextResponse.json({ error: error.issues }, { status: 400 });
     }
     console.error(`Failed to create adoption for animal ${animalId}:`, error);
-    return NextResponse.json({ error: error.message || 'Failed to create adoption' }, { status: 500 });
+    return NextResponse.json({ error: error.message || 'Nie można zapisać adopcji' }, { status: 500 });
   }
 }
 
@@ -76,7 +88,7 @@ export async function PUT(request: Request, { params }: Params) {
   // TODO: Add authentication check (handled by middleware)
   const animalId = parseInt(params.id, 10);
   if (isNaN(animalId)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
@@ -96,7 +108,7 @@ export async function PUT(request: Request, { params }: Params) {
       return NextResponse.json({ error: error.issues }, { status: 400 });
     }
     console.error(`Failed to update adoption for animal ${animalId}:`, error);
-    return NextResponse.json({ error: 'Failed to update adoption' }, { status: 500 });
+    return NextResponse.json({ error: 'Nie można zaktualizować adopcji' }, { status: 500 });
   }
 }
 
@@ -104,7 +116,7 @@ export async function PUT(request: Request, { params }: Params) {
 export async function DELETE(request: Request, { params }: Params) {
   const animalId = parseInt(params.id, 10);
   if (isNaN(animalId)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
@@ -113,10 +125,10 @@ export async function DELETE(request: Request, { params }: Params) {
       where: { animalId },
     });
 
-    return NextResponse.json({ message: 'Adoption record deleted successfully' });
+    return NextResponse.json({ message: 'Adopcja została usunięta' });
 
   } catch (error) {
     console.error(`Failed to delete adoption for animal ${animalId}:`, error);
-    return NextResponse.json({ error: 'Failed to delete adoption' }, { status: 500 });
+    return NextResponse.json({ error: 'Nie można usunąć adopcji' }, { status: 500 });
   }
 }

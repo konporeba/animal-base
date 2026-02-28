@@ -18,7 +18,7 @@ export async function middleware(req: NextRequest) {
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return new NextResponse(
-      JSON.stringify({ error: 'Authorization header missing or invalid' }),
+      JSON.stringify({ error: 'Brak autoryzacji' }),
       { status: 401, headers: { 'Content-Type': 'application/json' } }
     );
   }
@@ -35,7 +35,7 @@ export async function middleware(req: NextRequest) {
   } catch (error) {
     console.error('JWT Verification Error:', error);
     return new NextResponse(
-      JSON.stringify({ error: 'Invalid or expired token' }),
+      JSON.stringify({ error: 'Sesja wygasła' }),
       { status: 401, headers: { 'Content-Type': 'application/json' } }
     );
   }

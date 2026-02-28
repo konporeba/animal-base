@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const id = parseInt(params.id, 10);
   if (isNaN(id)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
@@ -45,12 +45,12 @@ export async function GET(request: Request, { params }: Params) {
     });
 
     if (!animal) {
-      return NextResponse.json({ error: 'Animal not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Nie znaleziono zwierzęcia' }, { status: 404 });
     }
     return NextResponse.json(animal);
   } catch (error) {
     console.error(`Failed to fetch animal ${id}:`, error);
-    return NextResponse.json({ error: 'Failed to fetch animal' }, { status: 500 });
+    return NextResponse.json({ error: 'Błąd pobierania danych' }, { status: 500 });
   }
 }
 
@@ -59,7 +59,7 @@ export async function PUT(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const id = parseInt(params.id, 10);
   if (isNaN(id)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
@@ -98,7 +98,7 @@ export async function PUT(request: Request, { params }: Params) {
       return NextResponse.json({ error: error.issues }, { status: 400 });
     }
     console.error(`Failed to update animal ${id}:`, error);
-    return NextResponse.json({ error: 'Failed to update animal' }, { status: 500 });
+    return NextResponse.json({ error: 'Błąd zapisu danych' }, { status: 500 });
   }
 }
 
@@ -107,7 +107,7 @@ export async function DELETE(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const id = parseInt(params.id, 10);
   if (isNaN(id)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
@@ -121,6 +121,6 @@ export async function DELETE(request: Request, { params }: Params) {
     return new NextResponse(null, { status: 204 }); // No Content
   } catch (error) {
     console.error(`Failed to delete animal ${id}:`, error);
-    return NextResponse.json({ error: 'Failed to delete animal' }, { status: 500 });
+    return NextResponse.json({ error: 'Nie można usunąć zwierzęcia' }, { status: 500 });
   }
 }

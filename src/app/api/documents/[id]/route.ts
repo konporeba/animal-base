@@ -15,12 +15,12 @@ export async function DELETE(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const id = parseInt(params.id, 10);
   if (isNaN(id)) {
-    return NextResponse.json({ error: 'Invalid document ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID dokumentu' }, { status: 400 });
   }
 
   if (!S3_BUCKET_NAME) {
     return NextResponse.json(
-      { error: 'S3 bucket not configured' },
+      { error: 'Błąd konfiguracji serwera' },
       { status: 500 },
     );
   }
@@ -28,7 +28,7 @@ export async function DELETE(request: Request, { params }: Params) {
   try {
     const document = await prisma.document.findUnique({ where: { id } });
     if (!document) {
-      return NextResponse.json({ error: 'Document not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Nie znaleziono dokumentu' }, { status: 404 });
     }
 
     await s3Client.send(
@@ -44,7 +44,7 @@ export async function DELETE(request: Request, { params }: Params) {
   } catch (error) {
     console.error(`Failed to delete document ${id}:`, error);
     return NextResponse.json(
-      { error: 'Failed to delete document' },
+      { error: 'Nie można usunąć dokumentu' },
       { status: 500 },
     );
   }

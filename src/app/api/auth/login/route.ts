@@ -10,7 +10,7 @@ export async function POST(request: Request) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { error: 'Email and password are required' },
+        { error: 'Podaj email i hasło' },
         { status: 400 }
       );
     }
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json(
-        { error: 'Invalid credentials' },
+        { error: 'Nieprawidłowe dane logowania' },
         { status: 401 }
       );
     }
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: 'Invalid credentials' },
+        { error: 'Nieprawidłowe dane logowania' },
         { status: 401 }
       );
     }
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     // Check if account is active
     if (!user.isActive) {
       return NextResponse.json(
-        { error: 'Konto jest nieaktywne. Skontaktuj się z administratorem.' },
+        { error: 'Konto jest nieaktywne' },
         { status: 401 }
       );
     }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(
-      { error: 'An internal server error occurred' },
+      { error: 'Błąd serwera' },
       { status: 500 }
     );
   }

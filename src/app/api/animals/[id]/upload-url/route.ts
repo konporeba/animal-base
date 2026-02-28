@@ -17,22 +17,22 @@ export async function POST(request: Request, { params }: Params) {
   // TODO: Add authentication check
   const animalId = parseInt(params.id, 10);
   if (isNaN(animalId)) {
-    return NextResponse.json({ error: 'Invalid animal ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
   }
 
   try {
     const { fileName, fileType, uploadType } = await request.json();
     if (!fileName || !fileType || !uploadType) {
-      return NextResponse.json({ error: 'fileName, fileType, and uploadType are required' }, { status: 400 });
+      return NextResponse.json({ error: 'Brakujące dane pliku' }, { status: 400 });
     }
     if (uploadType !== 'photo' && uploadType !== 'document') {
-      return NextResponse.json({ error: 'uploadType must be "photo" or "document"' }, { status: 400 });
+      return NextResponse.json({ error: 'Nieprawidłowy typ pliku' }, { status: 400 });
     }
     
     // Check animal exists
     const animal = await prisma.animal.findUnique({ where: { id: animalId } });
     if (!animal) {
-      return NextResponse.json({ error: 'Animal not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Nie znaleziono zwierzęcia' }, { status: 404 });
     }
 
     // Limit photos to 5
@@ -82,6 +82,6 @@ export async function POST(request: Request, { params }: Params) {
 
   } catch (error) {
     console.error('Failed to generate presigned URL:', error);
-    return NextResponse.json({ error: 'Failed to generate upload URL' }, { status: 500 });
+    return NextResponse.json({ error: 'Błąd generowania URL' }, { status: 500 });
   }
 }

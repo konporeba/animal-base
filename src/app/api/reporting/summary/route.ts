@@ -68,7 +68,7 @@ export async function GET() {
   } catch (error) {
     console.error('Failed to generate summary:', error);
     return NextResponse.json(
-      { error: 'Failed to generate summary' },
+      { error: 'Błąd generowania danych' },
       { status: 500 }
     );
   }
