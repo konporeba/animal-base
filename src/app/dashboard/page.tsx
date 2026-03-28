@@ -23,7 +23,10 @@ type Filters = {
 
 export default function DashboardPage() {
   const [animals, setAnimals] = useState<Animal[]>([]);
-  const [totalAnimalsCount, setTotalAnimalsCount] = useState<number>(0);
+  const [total, setTotal] = useState<number>(0);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [locations, setLocations] = useState<Location[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,14 +43,11 @@ export default function DashboardPage() {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
-  const fetchAnimals = useCallback(async () => {
-    setIsLoading(true);
+  const buildParams = useCallback((cursorParam?: string | null) => {
     const params = new URLSearchParams();
     if (filters.status) params.append('status', filters.status);
     if (filters.origin) params.append('origin', filters.origin);
     if (debouncedSearchTerm) params.append('search', debouncedSearchTerm);
-
-    // Location filtering
     if (filters.locationFilter === 'user') {
       params.append('userLocations', 'true');
     } else if (filters.locationFilter === 'adopted') {
@@ -55,18 +55,47 @@ export default function DashboardPage() {
     } else if (filters.locationFilter !== 'all' && filters.locationFilter) {
       params.append('locationId', filters.locationFilter);
     }
+    params.append('limit', '8');
+    if (cursorParam) params.append('cursor', cursorParam);
+    return params;
+  }, [filters, debouncedSearchTerm]);
 
+  const fetchAnimals = useCallback(async () => {
+    setIsLoading(true);
+    setAnimals([]);
+    setCursor(null);
+    setHasMore(false);
     try {
-      const res = await authorizedFetch(`/api/animals?${params.toString()}`);
+      const res = await authorizedFetch(`/api/animals?${buildParams().toString()}`);
       if (!res.ok) throw new Error('Nie udało się pobrać danych');
       const data = await res.json();
-      setAnimals(data);
+      setAnimals(data.animals);
+      setCursor(data.nextCursor);
+      setHasMore(data.nextCursor !== null);
+      setTotal(data.total);
     } catch (err: any) {
       showToast(err.message, 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [filters, debouncedSearchTerm, showToast]);
+  }, [filters, debouncedSearchTerm, showToast, buildParams]);
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || isLoadingMore || !cursor) return;
+    setIsLoadingMore(true);
+    try {
+      const res = await authorizedFetch(`/api/animals?${buildParams(cursor).toString()}`);
+      if (!res.ok) throw new Error('Nie udało się pobrać danych');
+      const data = await res.json();
+      setAnimals((prev) => [...prev, ...data.animals]);
+      setCursor(data.nextCursor);
+      setHasMore(data.nextCursor !== null);
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [cursor, hasMore, isLoadingMore, buildParams, showToast]);
 
   const fetchLocations = async () => {
     try {
@@ -92,17 +121,6 @@ export default function DashboardPage() {
     }
   };
 
-  const fetchTotalCount = async () => {
-    try {
-      const res = await authorizedFetch('/api/animals');
-      if (!res.ok) throw new Error('Nie udało się pobrać danych');
-      const data = await res.json();
-      setTotalAnimalsCount(data.length);
-    } catch (err) {
-      console.error('Error fetching total count:', err);
-    }
-  };
-
   useEffect(() => {
     const token = localStorage.getItem('authToken');
     if (!token) {
@@ -113,7 +131,7 @@ export default function DashboardPage() {
     // Always default to 'user' on page load (don't restore from localStorage)
     // This ensures users always see their assigned locations first
 
-    Promise.all([fetchLocations(), fetchUserProfile(), fetchTotalCount()]);
+    Promise.all([fetchLocations(), fetchUserProfile()]);
   }, [router]);
 
   // Separate effect to fetch animals when filters or search changes
@@ -192,7 +210,7 @@ export default function DashboardPage() {
               <div className='flex items-center justify-between gap-3'>
                 <div className='text-sm muted'>
                   Wyświetlono <span className='font-semibold text-[var(--color-ink)]'>{animals.length}</span> z{' '}
-                  <span className='font-semibold text-[var(--color-ink)]'>{totalAnimalsCount}</span> zwierząt
+                  <span className='font-semibold text-[var(--color-ink)]'>{total}</span> zwierząt
                 </div>
                 <div className='flex items-center gap-3'>
                   {/* Mobile Filter & Reset Icons */}
@@ -311,6 +329,19 @@ export default function DashboardPage() {
                   <AnimalListView animals={animals} />
                 ) : (
                   <AnimalTileView animals={animals} />
+                )}
+                {hasMore && (
+                  <div className='mt-6 flex justify-center'>
+                    <button
+                      onClick={loadMore}
+                      disabled={isLoadingMore}
+                      className='btn-outline px-6 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                    >
+                      {isLoadingMore
+                        ? 'Ładowanie...'
+                        : `Załaduj więcej (Pozostało: ${total - animals.length})`}
+                    </button>
+                  </div>
                 )}
               </div>
             )}

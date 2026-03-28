@@ -50,7 +50,7 @@ const animalSchema = z.object({
   path: ["currentLocationId"],
 });
 
-// GET: Fetch all animals with filtering and searching
+// GET: Fetch animals with filtering, searching, and cursor-based pagination
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -60,6 +60,9 @@ export async function GET(request: Request) {
     const location = searchParams.get('location');
     const locationId = searchParams.get('locationId');
     const userLocations = searchParams.get('userLocations');
+    const cursorParam = searchParams.get('cursor');
+    const limitParam = searchParams.get('limit');
+    const limit = Math.min(parseInt(limitParam ?? '8', 10) || 8, 100);
 
     const where: any = {};
 
@@ -83,7 +86,6 @@ export async function GET(request: Request) {
       const userId = await getUserIdFromRequest(request);
 
       if (userId) {
-        // Get user's assigned location IDs
         const userLocationAssignments = await prisma.userLocation.findMany({
           where: { userId },
           select: { locationId: true },
@@ -94,8 +96,7 @@ export async function GET(request: Request) {
         if (locationIds.length > 0) {
           where.currentLocationId = { in: locationIds };
         } else {
-          // User has no locations assigned, return empty array
-          return NextResponse.json([]);
+          return NextResponse.json({ animals: [], nextCursor: null, total: 0 });
         }
       }
     }
@@ -109,24 +110,28 @@ export async function GET(request: Request) {
       ];
     }
 
-    const animals = await prisma.animal.findMany({
-      where,
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        // Include current location
-        currentLocation: true,
-        // Include a small photo for the tile view
-        photos: {
-          take: 1,
-          orderBy: {
-            createdAt: 'asc',
-          }
-        }
-      }
-    });
-    return NextResponse.json(animals);
+    const [total, rawAnimals] = await Promise.all([
+      prisma.animal.count({ where }),
+      prisma.animal.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: limit + 1,
+        ...(cursorParam ? { cursor: { id: parseInt(cursorParam) }, skip: 1 } : {}),
+        include: {
+          currentLocation: true,
+          photos: {
+            take: 1,
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      }),
+    ]);
+
+    const hasMore = rawAnimals.length > limit;
+    const animals = hasMore ? rawAnimals.slice(0, limit) : rawAnimals;
+    const nextCursor = hasMore ? String(animals[animals.length - 1].id) : null;
+
+    return NextResponse.json({ animals, nextCursor, total });
   } catch (error) {
     console.error('Failed to fetch animals:', error);
     return NextResponse.json(
