@@ -61,11 +61,12 @@ async function main() {
   console.log(`Created: ${adoptionLocation.name}`);
 
   // 2. Map status to location ID
-  const statusToLocationId = {
+  const statusToLocationId: Record<string, number | undefined> = {
     FOUNDATION: foundationLocation.id,
     FOSTER_HOME: fosterHomeLocation.id,
     VETERINARY_CLINIC: veterinaryLocation.id,
     ADOPTION: adoptionLocation.id,
+    // SHELTER has no corresponding location in this migration — those animals are skipped
   };
 
   // 3. Migrate existing animals
@@ -79,6 +80,7 @@ async function main() {
 
   for (const animal of animals) {
     const locationId = statusToLocationId[animal.status];
+    if (locationId === undefined) continue;
     await prisma.animal.update({
       where: { id: animal.id },
       data: { currentLocationId: locationId },

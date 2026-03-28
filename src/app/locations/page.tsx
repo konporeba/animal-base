@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import {
@@ -64,16 +64,7 @@ export default function KonfiguracjaPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      router.push('/login');
-      return;
-    }
-    Promise.all([fetchUserProfile(), fetchLocations(), fetchUsers()]);
-  }, [router]);
-
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     try {
       const res = await authorizedFetch('/api/user/profile');
       if (!res.ok) throw new Error('Nie udało się pobrać profilu');
@@ -86,9 +77,9 @@ export default function KonfiguracjaPage() {
     } catch (err: any) {
       showToast(err.message, 'error');
     }
-  };
+  }, [showToast, router]);
 
-  const fetchLocations = async () => {
+  const fetchLocations = useCallback(async () => {
     try {
       const res = await authorizedFetch('/api/locations?isActive=');
       if (!res.ok) throw new Error('Nie udało się pobrać lokalizacji');
@@ -99,9 +90,9 @@ export default function KonfiguracjaPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showToast]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       const res = await authorizedFetch('/api/admin/users');
       if (!res.ok) return;
@@ -110,7 +101,16 @@ export default function KonfiguracjaPage() {
     } catch {
       // silently fail — will surface when tab is opened
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+    Promise.all([fetchUserProfile(), fetchLocations(), fetchUsers()]);
+  }, [router, fetchUserProfile, fetchLocations, fetchUsers]);
 
   // — location handlers —
   const handleCreateLocation = async (e: React.FormEvent) => {

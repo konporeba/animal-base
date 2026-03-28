@@ -3,8 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { Bookmark } from 'lucide-react';
+import { Bookmark, Sparkles, Loader2 } from 'lucide-react';
 
 import { authorizedFetch } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
@@ -29,13 +28,6 @@ const originOptions = [
   { value: 'INTERVENTION', label: 'Interwencja' },
   { value: 'VET', label: 'Od weterynarza' },
   { value: 'RETURN', label: 'Zwrot z adopcji' },
-];
-
-const statusOptions = [
-  { value: 'FOUNDATION', label: 'W fundacji' },
-  { value: 'FOSTER_HOME', label: 'Dom tymczasowy' },
-  { value: 'VETERINARY_CLINIC', label: 'Klinika weterynaryjna' },
-  { value: 'ADOPTION', label: 'W adopcji' },
 ];
 
 const emptyAdoptionForm = {
@@ -71,6 +63,8 @@ export default function NewAnimalPage() {
   const [isAdoptionLocation, setIsAdoptionLocation] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -110,11 +104,92 @@ export default function NewAnimalPage() {
   ) => {
     const { name, value, type } = e.target;
 
+    if (autoFilledFields.has(name)) {
+      setAutoFilledFields((prev) => {
+        const next = new Set(prev);
+        next.delete(name);
+        return next;
+      });
+    }
+
     if (type === 'checkbox') {
       const { checked } = e.target as HTMLInputElement;
       setFormData((prev) => ({ ...prev, [name]: checked }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const handleAnalyzePhotos = async () => {
+    if (selectedPhotos.length === 0) return;
+    setIsAnalyzing(true);
+
+    try {
+      const resizeForAnalysis = (file: File): Promise<{ base64: string; mimeType: string }> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const MAX_DIM = 1024;
+            let { width, height } = img;
+            if (width > MAX_DIM || height > MAX_DIM) {
+              if (width >= height) {
+                height = Math.round((height * MAX_DIM) / width);
+                width = MAX_DIM;
+              } else {
+                width = Math.round((width * MAX_DIM) / height);
+                height = MAX_DIM;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+          };
+          img.onerror = reject;
+          img.src = url;
+        });
+
+      const images = await Promise.all(selectedPhotos.map(resizeForAnalysis));
+
+      const res = await authorizedFetch('/api/animals/analyze-photo', {
+        method: 'POST',
+        body: JSON.stringify({ images }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Nie udało się przeanalizować zdjęcia');
+
+      const updates: Partial<typeof formData> = {};
+      const newAutoFields = new Set<string>();
+
+      if (data.species && ['DOG', 'CAT'].includes(data.species)) {
+        updates.species = data.species;
+        newAutoFields.add('species');
+      }
+      if (data.suggestedName) {
+        updates.name = data.suggestedName;
+        newAutoFields.add('name');
+      }
+      if (data.color) {
+        updates.color = data.color;
+        newAutoFields.add('color');
+      }
+      if (data.distinguishingFeatures) {
+        updates.distinguishingFeatures = data.distinguishingFeatures;
+        newAutoFields.add('distinguishingFeatures');
+      }
+
+      setFormData((prev) => ({ ...prev, ...updates }));
+      setAutoFilledFields(newAutoFields);
+      showToast('Analiza zakończona. Sprawdź i uzupełnij wypełnione pola.', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Nie udało się przeanalizować zdjęcia', 'error');
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -125,7 +200,7 @@ export default function NewAnimalPage() {
     setSelectedPhotos((prev) => {
       const combined = [...prev, ...files];
       if (combined.length > 5) {
-        setError('Można dodać maksymalnie 5 zdjęć.');
+        showToast('Można dodać maksymalnie 5 zdjęć.', 'error');
       }
       return combined.slice(0, 5);
     });
@@ -313,23 +388,45 @@ export default function NewAnimalPage() {
               <span className='text-sm muted'>{selectedPhotos.length} / 5</span>
             </div>
             {selectedPhotos.length > 0 && (
-              <ul className='mt-3 space-y-2'>
-                {selectedPhotos.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className='flex items-center justify-between p-2 rounded-md border border-[rgba(17,45,78,0.08)] bg-[rgba(249,247,247,0.85)]'
-                  >
-                    <span className='text-sm muted truncate'>{file.name}</span>
-                    <button
-                      type='button'
-                      onClick={() => removePhoto(index)}
-                      className='btn-padding text-sm text-red-600 hover:underline'
+              <>
+                <ul className='mt-3 space-y-2'>
+                  {selectedPhotos.map((file, index) => (
+                    <li
+                      key={`${file.name}-${index}`}
+                      className='flex items-center justify-between p-2 rounded-md border border-[rgba(17,45,78,0.08)] bg-[rgba(249,247,247,0.85)]'
                     >
-                      Usuń
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                      <span className='text-sm muted truncate'>{file.name}</span>
+                      <button
+                        type='button'
+                        onClick={() => removePhoto(index)}
+                        className='btn-padding text-sm text-red-600 hover:underline'
+                      >
+                        Usuń
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className='mt-3'>
+                  <button
+                    type='button'
+                    onClick={handleAnalyzePhotos}
+                    disabled={isAnalyzing}
+                    className='inline-flex items-center gap-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-[10px] px-4 py-2 hover:bg-emerald-100 hover:border-emerald-300 transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
+                  >
+                    {isAnalyzing ? (
+                      <Loader2 aria-hidden='true' className='h-4 w-4 animate-spin' />
+                    ) : (
+                      <Sparkles aria-hidden='true' className='h-4 w-4' />
+                    )}
+                    {isAnalyzing ? 'Analizowanie...' : 'Analizuj zdjęcia'}
+                  </button>
+                  {isAnalyzing && (
+                    <p className='mt-1.5 text-xs muted'>
+                      Analiza może potrwać kilka sekund...
+                    </p>
+                  )}
+                </div>
+              </>
             )}
           </div>
 
@@ -337,7 +434,12 @@ export default function NewAnimalPage() {
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
             {/* Required Fields */}
             <div>
-              <label className='block text-sm font-medium muted'>Imię *</label>
+              <label className='block text-sm font-medium muted'>
+                Imię *
+                {autoFilledFields.has('name') && (
+                  <span className='ml-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5'>Auto</span>
+                )}
+              </label>
               <input
                 type='text'
                 name='name'
@@ -350,6 +452,9 @@ export default function NewAnimalPage() {
             <div>
               <label className='block text-sm font-medium muted'>
                 Gatunek *
+                {autoFilledFields.has('species') && (
+                  <span className='ml-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5'>Auto</span>
+                )}
               </label>
               <select
                 name='species'
@@ -429,7 +534,12 @@ export default function NewAnimalPage() {
 
             {/* Optional Fields */}
             <div>
-              <label className='block text-sm font-medium muted'>Maść *</label>
+              <label className='block text-sm font-medium muted'>
+                Maść *
+                {autoFilledFields.has('color') && (
+                  <span className='ml-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5'>Auto</span>
+                )}
+              </label>
               <input
                 type='text'
                 name='color'
@@ -485,6 +595,9 @@ export default function NewAnimalPage() {
             <div className='md:col-span-2'>
               <label className='block text-sm font-medium muted'>
                 Cechy szczególne
+                {autoFilledFields.has('distinguishingFeatures') && (
+                  <span className='ml-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5'>Auto</span>
+                )}
               </label>
               <textarea
                 name='distinguishingFeatures'

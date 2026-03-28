@@ -45,3 +45,11 @@ devserver.log
 # IDEs
 .vscode/
 .idea/
+
+# Claude Code
+.claude/
+
+# Build artifacts
+tsconfig.tsbuildinfo
+.devserver.out
+nul

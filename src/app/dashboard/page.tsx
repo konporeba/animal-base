@@ -78,7 +78,7 @@ export default function DashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [filters, debouncedSearchTerm, showToast, buildParams]);
+  }, [showToast, buildParams]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || isLoadingMore || !cursor) return;
@@ -140,7 +140,7 @@ export default function DashboardPage() {
     if (token) {
       fetchAnimals();
     }
-  }, [filters, debouncedSearchTerm]);
+  }, [fetchAnimals]);
 
   const handleFilterChange = (
     e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>,

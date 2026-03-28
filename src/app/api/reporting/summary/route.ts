@@ -18,9 +18,9 @@ export async function GET() {
         createdAt: { gte: startOfCurrentYear },
       },
     });
-    const currentInAdoption = await prisma.animal.count({
+    const yearlyAdoptions = await prisma.adoption.count({
       where: {
-        status: 'ADOPTION',
+        createdAt: { gte: startOfCurrentYear },
       },
     });
     const yearlyReturns = await prisma.animal.count({
@@ -36,6 +36,11 @@ export async function GET() {
           createdAt: { gte: startOfCurrentMonth },
         },
     });
+    const monthlyAdoptions = await prisma.adoption.count({
+      where: {
+        createdAt: { gte: startOfCurrentMonth },
+      },
+    });
     const monthlyReturns = await prisma.animal.count({
         where: {
             origin: 'RETURN',
@@ -47,14 +52,14 @@ export async function GET() {
       yearly: {
         year: now.getFullYear(),
         intakes: yearlyIntakes,
-        adoptions: currentInAdoption,
+        adoptions: yearlyAdoptions,
         returns: yearlyReturns,
       },
       monthly: {
         month: now.getMonth() + 1,
         year: now.getFullYear(),
         intakes: monthlyIntakes,
-        adoptions: currentInAdoption,
+        adoptions: monthlyAdoptions,
         returns: monthlyReturns,
       },
     };

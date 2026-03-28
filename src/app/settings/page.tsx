@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, X, KeyRound } from 'lucide-react';
 import { authorizedFetch } from '@/lib/api';
@@ -30,17 +30,7 @@ export default function SettingsPage() {
   });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
-  useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      router.push('/login');
-      return;
-    }
-
-    Promise.all([fetchProfile(), fetchAllLocations()]);
-  }, [router]);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const res = await authorizedFetch('/api/user/profile');
       if (!res.ok) throw new Error('Nie udało się pobrać profilu');
@@ -57,9 +47,9 @@ export default function SettingsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showToast]);
 
-  const fetchAllLocations = async () => {
+  const fetchAllLocations = useCallback(async () => {
     try {
       const res = await authorizedFetch('/api/locations');
       if (!res.ok) throw new Error('Nie udało się pobrać lokalizacji');
@@ -68,7 +58,17 @@ export default function SettingsPage() {
     } catch (err: any) {
       console.error('Error fetching locations:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    Promise.all([fetchProfile(), fetchAllLocations()]);
+  }, [router, fetchProfile, fetchAllLocations]);
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();

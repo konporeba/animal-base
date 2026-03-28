@@ -61,7 +61,11 @@ export async function POST(request: Request, { params }: Params) {
       const newAdoption = await tx.adoption.create({
         data: {
           animalId,
-          ...data,
+          adopterName: data.adopterName,
+          adopterAddress: data.adopterAddress,
+          adopterPhone: data.adopterPhone,
+          adopterEmail: data.adopterEmail ?? '',
+          adoptionNotes: data.adoptionNotes,
         },
       });
 
@@ -113,7 +117,7 @@ export async function PUT(request: Request, { params }: Params) {
 }
 
 // DELETE: Remove adoption record
-export async function DELETE(request: Request, { params }: Params) {
+export async function DELETE(_request: Request, { params }: Params) {
   const animalId = parseInt(params.id, 10);
   if (isNaN(animalId)) {
     return NextResponse.json({ error: 'Nieprawidłowe ID zwierzęcia' }, { status: 400 });
