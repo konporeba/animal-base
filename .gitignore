@@ -53,3 +53,7 @@ devserver.log
 tsconfig.tsbuildinfo
 .devserver.out
 nul
+
+# Local credentials / logs
+config.txt
+.prisma-migrate.log
