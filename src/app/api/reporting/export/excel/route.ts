@@ -4,6 +4,9 @@ import prisma from '@/lib/prisma';
 import * as XLSX from 'xlsx';
 import { calculateAge } from '@/lib/age';
 
+// Always query live data; without this Next.js prerenders the export at build time.
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   // TODO: Add authentication check
   try {
